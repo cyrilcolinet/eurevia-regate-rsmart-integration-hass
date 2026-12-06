@@ -105,13 +105,25 @@ def track_temp_trend(
     *,
     now: datetime,
     cooling_active: bool,
+    min_gap_c: float,
 ) -> TempTrendSample | None:
-    """Carry the demand-window sample forward, or restart it."""
+    """Carry the demand-window sample forward, or restart it.
+
+    The clock runs only while the zone is calling AND still has real ground to
+    cover. A zone hovering at its setpoint accumulates nothing, so switching to
+    eco or reduced — where the zone sits at or near the lower setpoint — drops
+    the window instead of carrying hours earned under the comfort setpoint into
+    a comparison against a different target. `Mode` is what decides which
+    setpoint is in force; `read_active_setpoint` reads it.
+    """
     direction = active_demand_direction(state, cooling_active=cooling_active)
     if direction is None:
         return None
     temperature = as_float(state.get("Tmp"))
     if temperature is None:
+        return None
+    gap = remaining_gap(state, cooling=direction == "cool")
+    if gap is None or gap < min_gap_c:
         return None
     if previous is not None and previous.direction == direction:
         return previous
@@ -246,7 +258,11 @@ def evaluate_health(
         if not state:
             continue
         sample = track_temp_trend(
-            state, samples.get(zone_key), now=now, cooling_active=cooling_active
+            state,
+            samples.get(zone_key),
+            now=now,
+            cooling_active=cooling_active,
+            min_gap_c=min_gap_c,
         )
         if sample is not None:
             next_samples[zone_key] = sample

@@ -172,7 +172,9 @@ def test_health_checks_are_silent_on_the_frozen_snapshot(
         "cooling_active": False,
     }
     _first, samples = evaluate_health(zone_state, zone_cfg, {}, now=now, **thresholds)
-    assert samples, "no zone is calling, so the demand-window tracker stays unproven"
+    # The snapshot's only calling zone sits 3.5 °C ABOVE the reduced setpoint in
+    # force, so the tracker opens no window at all: there is no ground to cover.
+    assert samples == {}
     later, _ = evaluate_health(
         zone_state,
         zone_cfg,
@@ -180,7 +182,4 @@ def test_health_checks_are_silent_on_the_frozen_snapshot(
         now=now + timedelta(seconds=HEALTH_STALL_AFTER_S + 60),
         **thresholds,
     )
-    # The snapshot's calling zone sits 2.5 °C ABOVE its eco heating setpoint, so a
-    # flat temperature there is not a fault. Drop the setpoint-gap guard and this
-    # goes red — which is the point of replaying the tick.
     assert later == []

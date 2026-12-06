@@ -116,17 +116,27 @@ def test_active_demand_direction_ignores_blocked_zones():
     assert direction(Demand=True, Com_Th=False) is None
 
 
+def track(state, previous=None, now=NOW, cooling_active=False):
+    return track_temp_trend(
+        state,
+        previous,
+        now=now,
+        cooling_active=cooling_active,
+        min_gap_c=THRESHOLDS["min_gap_c"],
+    )
+
+
 def test_trend_sample_restarts_when_demand_stops_or_the_axis_flips():
     calling = healthy(Demand=True, Tmp=18.0)
-    first = track_temp_trend(calling, None, now=NOW, cooling_active=False)
+    first = track(calling)
     assert first == TempTrendSample("heat", NOW, 18.0)
 
     later = NOW + timedelta(minutes=30)
-    assert track_temp_trend(calling, first, now=later, cooling_active=False) is first
-    assert track_temp_trend(healthy(Demand=False), first, now=later, cooling_active=False) is None
+    assert track(calling, first, now=later) is first
+    assert track(healthy(Demand=False), first, now=later) is None
 
-    flipped = healthy(Demand=True, Tmp=24.0)
-    assert track_temp_trend(flipped, first, now=later, cooling_active=True) == TempTrendSample(
+    flipped = healthy(Demand=True, Tmp=24.0, Stp_Comf=21.0)
+    assert track(flipped, first, now=later, cooling_active=True) == TempTrendSample(
         "cool", later, 24.0
     )
 
@@ -248,3 +258,45 @@ def test_a_gap_of_exactly_the_minimum_still_counts():
     sample = TempTrendSample("heat", NOW, 15.4)
     state = healthy(Demand=True, Tmp=15.4, Stp_Comf=16.4)
     assert checks(state, sample, now=LATE) == {CHECK_NO_TEMP_MOVE}
+
+
+def test_the_clock_only_runs_while_the_zone_has_ground_to_cover():
+    """A window earned under one setpoint must not be spent against another.
+
+    Switching to reduced or eco drops the zone to a lower setpoint it usually
+    already meets. Carrying the comfort-era clock across would report a stall
+    the moment the mode came back.
+    """
+    # Comfort at 22 with the room at 18.9: a real gap, the clock runs.
+    comfort = healthy(Demand=True, Tmp=18.9, Mode=1, Stp_Comf=22.0)
+    started = track(comfort)
+    assert started is not None
+
+    # Same room, now in reduced: 18.9 against Stp_Reduc_H 19.0 is 0.1 K.
+    reduced = healthy(Demand=True, Tmp=18.9, Mode=2, Stp_Reduc_H=19.0)
+    later = NOW + timedelta(minutes=200)
+    assert track(reduced, started, now=later) is None
+
+    # Back to comfort: a fresh window, not the three hours earned before.
+    resumed = track(comfort, None, now=later)
+    assert resumed is not None
+    assert resumed.since == later
+
+
+def test_a_zone_hovering_at_its_setpoint_never_accumulates_time():
+    """`min_gap_c` is the whole eligibility rule, so a near-equal setpoint is
+    silent however long it calls."""
+    hovering = healthy(Demand=True, Tmp=20.5, Mode=1, Stp_Comf=21.0)
+    assert track(hovering) is None
+    assert checks(hovering, TempTrendSample("heat", NOW, 20.5), now=LATE) == set()
+
+
+def test_raising_the_setpoint_does_not_restart_the_clock():
+    """The opposite failure: keying the window on the setpoint would let a user
+    nudging a cold room postpone the warning indefinitely."""
+    calling = healthy(Demand=True, Tmp=18.0, Mode=1, Stp_Comf=22.0)
+    first = track(calling)
+
+    later = NOW + timedelta(minutes=60)
+    nudged = healthy(Demand=True, Tmp=18.0, Mode=1, Stp_Comf=23.0)
+    assert track(nudged, first, now=later) is first
