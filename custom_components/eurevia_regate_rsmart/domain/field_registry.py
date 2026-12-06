@@ -23,6 +23,10 @@ class FieldSensorSpec:
     state_class: SensorStateClass | None = None
     entity_category: EntityCategory | None = EntityCategory.DIAGNOSTIC
     value_fn: Callable[[dict[str, Any]], Any] | None = None
+    # Since-boot extremes and per-service detail are worth having and not worth
+    # showing: a hub that publishes 38 vitals would otherwise bury the handful
+    # anyone reads behind thirty rows.
+    enabled_by_default: bool = True
 
 
 def _str_field(key: str) -> Callable[[dict[str, Any]], Any]:

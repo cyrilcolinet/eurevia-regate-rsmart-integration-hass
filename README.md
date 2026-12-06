@@ -60,7 +60,7 @@ The [Eurevia reGATE](https://www.eurevia.com/rsmart/) hub (rSMART ecosystem) exp
 - **MQTT connectivity** diagnostic sensor on reGATE Hub (`sensor`)
 - **Hub log** — the reGATE's own error tally (`sensor`), where the brief thermostat drops are recorded
 - **Zigbee mesh** — repeater count, and each thermostat's parent repeater and link quality (`sensor`), refreshed by a scan button (`button`)
-- **Hub vitals** — uptime, CPU temperature, load, RAM, storage, and the counters of the reboots the hub performs on itself (`sensor`), to rule a service restart in or out when several thermostats go quiet together
+- **Hub vitals** — all 38 the hub publishes: uptime, CPU temperature, the three load averages, total and per-service memory (`node-red`, `zigbee2mqtt`, `mosquitto`, `mariadb`, and the Eurevia application), two filesystems, and the counters of every restart and reboot the hub performs on itself (`sensor`) — which is what rules a service restart in or out when several thermostats go quiet together. The since-boot minima and maxima ship disabled; enable the ones you want
 - **Thermostat health** — offline/degraded mode, flat battery, weak Zigbee link, withheld authorization and a zone calling for heat whose temperature never moves, each raised in Settings → Repairs
 
 ### Beta
