@@ -33,5 +33,14 @@ def test_strings_and_english_match() -> None:
     assert _leaf_paths(_load(_STRINGS)) == _leaf_paths(_load(_EN))
 
 
+def test_strings_and_english_agree_on_every_value() -> None:
+    """Paths alone are not enough. `strings.json` is the source Home Assistant
+    extracts from and `translations/en.json` is what it serves, so a rename
+    applied to one and not the other leaves the two disagreeing with no missing
+    key to notice — which is how eleven renamed entity names shipped with the
+    old English still in `strings.json`."""
+    assert _load(_STRINGS) == _load(_EN)
+
+
 def test_english_and_french_match() -> None:
     assert _leaf_paths(_load(_EN)) == _leaf_paths(_load(_FR))
