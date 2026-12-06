@@ -15,17 +15,27 @@ from .mapping import (
     is_thermostat_hvac_payload,
     normalize_th_id,
 )
+from .thermostat_health import (
+    HealthFinding,
+    TempTrendSample,
+    evaluate_health,
+    zigbee_inventory,
+)
 
 __all__ = [
+    "HealthFinding",
     "HvacDeviceProfile",
     "HvacDiscovery",
     "HvacRole",
     "build_zone_cfg_from_zones_raw",
     "classify_hvac_payload",
     "compute_zone_mappings",
+    "TempTrendSample",
     "discover_hvac_devices",
+    "evaluate_health",
     "is_thermostat_hvac_payload",
     "normalize_th_id",
     "resolve_purifier_state",
     "resolve_terminal_state",
+    "zigbee_inventory",
 ]

@@ -53,6 +53,26 @@
     "unsupported_profile": {
       "title": "Profil MQTT reGATE non supporté",
       "description": "Les rôles **{roles}** sont détectés sur votre reGATE mais pas encore exposés dans Home Assistant (prévu — voir roadmap). Exportez les diagnostics depuis la page de l'intégration pour un lien GitHub pré-rempli."
+    },
+    "zone_comm_lost": {
+      "title": "{zone} : thermostat hors ligne",
+      "description": "Le reGATE ne reçoit plus de réponse du thermostat **{zone}** et a basculé la zone en mode dégradé (le journal du hub indique *Perte de communication, mode dégradé actif*). La zone conserve la dernière consigne connue et ignore les programmations. Vérifiez les piles du thermostat, puis son lien Zigbee : un thermostat qui décroche souvent est trop loin du hub ou de son répéteur."
+    },
+    "zone_not_authorized": {
+      "title": "{zone} : zone non autorisée",
+      "description": "Le thermostat **{zone}** répond mais le reGATE lui refuse l'autorisation de fonctionnement : la zone ne chauffera ni ne refroidira, quelle que soit la consigne. C'est en général un verrouillage central, une restriction installateur ou un circuit d'eau coupé."
+    },
+    "zone_battery_low": {
+      "title": "{zone} : pile du thermostat faible",
+      "description": "Le thermostat **{zone}** signale sa pile comme **{battery}**. Remplacez-la avant qu'il ne quitte le réseau Zigbee et que la zone ne repasse en mode dégradé."
+    },
+    "zone_link_weak": {
+      "title": "{zone} : lien Zigbee faible",
+      "description": "Le thermostat **{zone}** n'a que **{lqi} %** de qualité de lien avec le reGATE. Attendez-vous à des décrochages et à des changements de consigne lents. Rapprochez le thermostat, ou ajoutez un répéteur Zigbee sur secteur entre lui et le hub."
+    },
+    "zone_no_temp_move": {
+      "title": "{zone} : la température ne bouge pas",
+      "description": "La zone **{zone}** demande **{action}** depuis {minutes} minutes et sa température est passée de {start_temp} °C à {temp} °C. La demande n'arrive pas au terminal : vérifiez la température d'eau, la vanne de la zone, et que la production tourne."
     }
   },
   "exceptions": {

@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN
+from .domain.thermostat_health import SEVERITY_ERROR, HealthFinding
 
 
 def issue_id_zones_empty(entry_id: str) -> str:
@@ -23,6 +24,20 @@ def issue_id_mqtt_stale(entry_id: str) -> str:
 
 def issue_id_unsupported_profile(entry_id: str, fingerprint: str) -> str:
     return f"unsupported_profile_{entry_id}_{fingerprint[:16]}"
+
+
+def issue_id_zone_health(entry_id: str, zone_key: str, check: str) -> str:
+    return f"zone_health_{entry_id}_{zone_key}_{check}"
+
+
+def _async_prune_issues(hass: HomeAssistant, prefix: str, keep: set[str]) -> None:
+    """Delete every issue under `prefix` that is not in `keep`."""
+    registry = ir.async_get(hass)
+    for issue in list(registry.issues.values()):
+        if issue.domain != DOMAIN or not issue.issue_id.startswith(prefix):
+            continue
+        if issue.issue_id not in keep:
+            ir.async_delete_issue(hass, DOMAIN, issue.issue_id)
 
 
 def async_create_zones_empty_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -94,21 +109,40 @@ def async_sync_unsupported_profile_issues(
             translation_key="unsupported_profile",
             translation_placeholders={"roles": role_label},
         )
-    registry = ir.async_get(hass)
-    prefix = f"unsupported_profile_{entry.entry_id}_"
-    for issue in registry.issues.values():
-        if issue.domain != DOMAIN or not issue.issue_id.startswith(prefix):
-            continue
-        if issue.issue_id not in active_ids:
-            ir.async_delete_issue(hass, DOMAIN, issue.issue_id)
+    _async_prune_issues(hass, f"unsupported_profile_{entry.entry_id}_", active_ids)
 
 
 def async_clear_unsupported_profile_issues(hass: HomeAssistant, entry_id: str) -> None:
-    registry = ir.async_get(hass)
-    prefix = f"unsupported_profile_{entry_id}_"
-    for issue in list(registry.issues.values()):
-        if issue.domain == DOMAIN and issue.issue_id.startswith(prefix):
-            ir.async_delete_issue(hass, DOMAIN, issue.issue_id)
+    _async_prune_issues(hass, f"unsupported_profile_{entry_id}_", set())
+
+
+def async_sync_health_issues(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    findings: list[HealthFinding],
+) -> None:
+    """Create one repair issue per live thermostat finding, clear the rest."""
+    active_ids: set[str] = set()
+    for finding in findings:
+        issue_id = issue_id_zone_health(entry.entry_id, finding.zone_key, finding.check)
+        active_ids.add(issue_id)
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            issue_domain=DOMAIN,
+            severity=ir.IssueSeverity.ERROR
+            if finding.severity == SEVERITY_ERROR
+            else ir.IssueSeverity.WARNING,
+            translation_key=finding.translation_key,
+            translation_placeholders=finding.placeholders,
+        )
+    _async_prune_issues(hass, f"zone_health_{entry.entry_id}_", active_ids)
+
+
+def async_clear_health_issues(hass: HomeAssistant, entry_id: str) -> None:
+    _async_prune_issues(hass, f"zone_health_{entry_id}_", set())
 
 
 def async_clear_all_entry_issues(hass: HomeAssistant, entry_id: str) -> None:
@@ -116,3 +150,4 @@ def async_clear_all_entry_issues(hass: HomeAssistant, entry_id: str) -> None:
     async_delete_mqtt_disconnected_issue(hass, entry_id)
     async_delete_mqtt_stale_issue(hass, entry_id)
     async_clear_unsupported_profile_issues(hass, entry_id)
+    async_clear_health_issues(hass, entry_id)

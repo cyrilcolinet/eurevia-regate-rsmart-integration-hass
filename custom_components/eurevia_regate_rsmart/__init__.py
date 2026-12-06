@@ -20,6 +20,9 @@ from .const import (
     CONF_PREFIX,
     CONF_ZONES,
     DOMAIN,
+    HEALTH_STALL_AFTER_S,
+    HEALTH_STALL_MIN_DELTA_C,
+    HEALTH_WEAK_LQI_PERCENT,
     LOGGER,
     MQTT_DISCONNECTED_REPAIR_DELAY_S,
     MQTT_STALE_CHECK_INTERVAL_S,
@@ -38,6 +41,7 @@ from .domain import (
     build_zone_cfg_from_zones_raw,
     compute_zone_mappings,
     discover_hvac_devices,
+    evaluate_health,
     is_thermostat_hvac_payload,
     normalize_th_id,
 )
@@ -45,12 +49,14 @@ from .lib.observability import is_mqtt_stale
 from .mqtt import MqttConnInfo, SimpleMqttClient
 from .repair import (
     async_clear_all_entry_issues,
+    async_clear_health_issues,
     async_create_mqtt_disconnected_issue,
     async_create_mqtt_stale_issue,
     async_create_zones_empty_issue,
     async_delete_mqtt_disconnected_issue,
     async_delete_mqtt_stale_issue,
     async_delete_zones_empty_issue,
+    async_sync_health_issues,
 )
 from .store import RegateStore, cancel_scheduled_checks
 
@@ -140,6 +146,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
         )
 
     @callback
+    def _run_health_checks(now: datetime) -> None:
+        """Turn the latest zone states into repair issues (Settings → Repairs)."""
+        if not store.mqtt_connected:
+            # Stale payloads would report every zone as mute; the MQTT issues cover this.
+            store.temp_trend = {}
+            async_clear_health_issues(hass, entry.entry_id)
+            return
+        findings, store.temp_trend = evaluate_health(
+            store.zone_state,
+            store.zone_cfg,
+            store.temp_trend,
+            now=now,
+            stall_after_s=HEALTH_STALL_AFTER_S,
+            min_delta_c=HEALTH_STALL_MIN_DELTA_C,
+            weak_lqi_percent=HEALTH_WEAK_LQI_PERCENT,
+        )
+        async_sync_health_issues(hass, entry, findings)
+
+    @callback
     def _check_mqtt_stale(_now) -> None:
         store.mqtt_stale_check_unsub = None
         now = datetime.now(UTC)
@@ -150,6 +175,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
             threshold_s=MQTT_STALE_THRESHOLD_S,
         ):
             async_create_mqtt_stale_issue(hass, entry)
+        try:
+            _run_health_checks(now)
+        except Exception:
+            _LOGGER.warning("reGATE thermostat health checks failed", exc_info=True)
         _schedule_stale_check()
 
     @callback
