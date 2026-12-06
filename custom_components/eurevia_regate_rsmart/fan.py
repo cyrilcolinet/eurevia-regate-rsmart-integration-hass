@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from enum import IntEnum
 from typing import Any
 
 from homeassistant.components.fan import FanEntity, FanEntityFeature
@@ -13,18 +12,11 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, SIGNAL_DISCOVERY_UPDATED, SIGNAL_HVAC_DEVICE_STATE_UPDATED
 from .domain import resolve_purifier_state
+from .domain.purifier import PMode, pmode_for_percentage
 from .entity import EureviaRegateEntity, async_publish_hvac_commands, bloc_cvc_device_info
 from .lib import as_int
 from .platforms import setup_dynamic_entities
 from .store import get_store
-
-
-class PMode(IntEnum):
-    AUTO = 0
-    MINI = 1
-    MOYEN = 2
-    MAXI = 3
-
 
 PRESET_AUTO = "auto"
 PRESET_MINI = "mini"
@@ -140,12 +132,11 @@ class EureviaRegatePurifierFan(EureviaRegateEntity, FanEntity):
         await self._publish({"P_Mode": int(PMode.AUTO), "P_Boost": False, "P_Timer": False})
 
     async def async_set_percentage(self, percentage: int) -> None:
-        if percentage <= 33:
-            await self._publish({"P_Mode": int(PMode.MINI)})
-        elif percentage <= 66:
-            await self._publish({"P_Mode": int(PMode.MOYEN)})
-        else:
-            await self._publish({"P_Mode": int(PMode.MAXI)})
+        mode = pmode_for_percentage(percentage)
+        if mode is None:
+            await self.async_turn_off()
+            return
+        await self._publish({"P_Mode": int(mode)})
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         mode = PRESET_TO_PMODE.get(preset_mode)
