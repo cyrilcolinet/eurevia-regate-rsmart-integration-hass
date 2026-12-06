@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 
 from .domain.capabilities import HvacDiscovery, discover_hvac_devices
 from .domain.system_registry import COOLING_PAC_VALUE
+from .domain.thermostat_health import TempTrendSample
 from .lib.conversion import as_int
 from .mqtt import SimpleMqttClient
 
@@ -40,6 +41,9 @@ class RegateStore:
     last_mqtt_message_at: datetime | None = None
     mqtt_disconnect_repair_unsub: Any = None
     mqtt_stale_check_unsub: Any = None
+    # shortcut: demand windows live in memory only, so a HA restart resets the
+    # stall timers; persist them if users ask for stalls to survive a reboot.
+    temp_trend: dict[str, TempTrendSample] = field(default_factory=dict)
     added_entities: dict[str, set[str]] = field(default_factory=dict)
     purifier_entity_added: bool = False
     climate_global_added: bool = False

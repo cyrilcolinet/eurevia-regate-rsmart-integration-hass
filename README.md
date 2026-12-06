@@ -57,6 +57,7 @@ The [Eurevia reGATE](https://www.eurevia.com/rsmart/) hub (rSMART ecosystem) exp
 - **Terminal (Bloc CVC)** — water/air temperature, fan speed, valve command, PID config, … (`sensor`)
 - **Per zone** — humidity, battery, LQI, comms, firmware version, … (`sensor`)
 - **MQTT connectivity** diagnostic sensor on Bloc CVC (`sensor`)
+- **Thermostat health** — offline/degraded mode, flat battery, weak Zigbee link, withheld authorization and a zone calling for heat whose temperature never moves, each raised in Settings → Repairs
 
 ### Beta
 
@@ -113,6 +114,7 @@ Download a [release](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integ
 - **Cannot connect** — Verify reGATE IP and port; broker must be reachable from Home Assistant (same LAN)
 - **No zones** — Check topic prefix matches reGATE config (default `local`); zones must appear in the rSMART app
 - **Missing entities** — HVAC devices appear when retained MQTT payloads are received; restart integration after reGATE reboot
+- **Zigbee dropouts** — `python scripts/zigbee_mesh.py <regate-ip>` prints the mesh (repeaters, link quality, routes); add `--dot | dot -Tpng -o mesh.png` for a picture
 - **Bug** — [Issue](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/issues/new?template=bug.yml) + `custom_components.eurevia_regate_rsmart` logs
 
 ## Resources
