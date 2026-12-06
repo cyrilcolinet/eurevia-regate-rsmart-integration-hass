@@ -1,0 +1,22 @@
+{
+  "city": "Ville-Test",
+  "country": "France",
+  "current": {
+    "temperature": 6.7,
+    "condition": "Clear",
+    "aqi": {
+      "co": 257,
+      "no2": 29.4,
+      "o3": 25,
+      "so2": 1.8,
+      "pm2_5": 13.9,
+      "pm10": 19.2,
+      "us-epa-index": 1,
+      "gb-defra-index": 2
+    }
+  },
+  "forecast": [
+    { "condition": "Clear", "temperature": 4, "range": 5 },
+    { "condition": "Sunny", "temperature": 8, "range": 6 }
+  ]
+}

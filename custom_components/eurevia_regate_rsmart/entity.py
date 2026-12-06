@@ -186,6 +186,17 @@ def regate_zigbee_device_info(entry: ConfigEntry) -> DeviceInfo:
     )
 
 
+def regate_outdoor_device_info(entry: ConfigEntry) -> DeviceInfo:
+    """Device registry entry for the outdoor conditions the hub republishes."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"outdoor_{entry.entry_id}")},
+        name="reGATE Weather",
+        manufacturer="Eurevia",
+        model="reGATE rSMART",
+        via_device=hub_identifier(entry),
+    )
+
+
 def regate_sensors_device_info(entry: ConfigEntry) -> DeviceInfo:
     """Device registry entry for the hub's own sensor board.
 

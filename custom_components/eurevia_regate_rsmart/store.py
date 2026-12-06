@@ -42,6 +42,9 @@ class RegateStore:
     hub_health_pushed_at: datetime | None = None
     embedded: dict[str, Any] = field(default_factory=dict)
     embedded_pushed_at: datetime | None = None
+    # Holds `city` and `country` alongside the readings, so it is kept out
+    # of the diagnostics export on purpose. See `domain/outdoor.py`.
+    outdoor: dict[str, Any] = field(default_factory=dict)
     hvac_root: dict[str, Any] = field(default_factory=dict)
     zigbee_mesh: MeshSnapshot | None = None
     zigbee_mesh_at: datetime | None = None
