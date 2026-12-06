@@ -31,6 +31,96 @@ The `zigbee2mqtt/…` pair is the hub's internal zigbee2mqtt and sits outside th
 
 Payloads are JSON objects, except `{prefix}/logs`, which is raw syslog text. HVAC state topics use a numeric or string device id as the final segment.
 
+## Other namespaces on the broker
+
+Swept off a live hub (retained messages, 2026-12-06, firmware as published on
+`{prefix}/info`). The integration reads none of these yet. **Keys only — no
+values are reproduced here**, because several carry install-identifying data.
+
+### `{prefix}/zigbee/devices/{ieee}` — the hub's Zigbee passthrough
+
+The reGATE mirrors its internal zigbee2mqtt under its own prefix, one topic per
+device, and accepts writes. This is the door the hub's own tablet uses; it
+publishes to this topic *and* to `zigbee2mqtt/{ieee}/set` on every action.
+
+| Topic | Direction | Contents |
+|-------|-----------|----------|
+| `{prefix}/zigbee/devices/{ieee}` | Subscribe | Full device state, mirrored from zigbee2mqtt |
+| `{prefix}/zigbee/devices/{ieee}/exposes` | Subscribe | What the converter declares: `property`, `type`, `access`, `description` |
+| `{prefix}/zigbee/devices/{ieee}/set` | Publish | Writes to the device |
+| `{prefix}/zigbee/devices/{ieee}/get` | Publish | Asks for a refresh; keys with empty-string values |
+| `{prefix}/zigbee/devices/whitelist` | Subscribe | Supported hardware: `manufacturer`, `device_model`, `type`, `subtype` |
+| `{prefix}/zigbee/scan` | Subscribe | Last scan: `ieeeAddr`, `lqi`, `type`, `vendor`, `routerIeeeAddr`, `viaRouter` |
+| `{prefix}/zigbee/info` | Subscribe | `channel`, `permitJoin`, `status`, `version` |
+
+A reSENS thermostat exposes far more than the HVAC subtree surfaces, including
+its firmware version and date, supply voltage, display and language config,
+setpoint bounds, humidity offset, a manual-lock flag, and an occupancy request
+that accepts `heat_test` and `cool_test`. Three are write-only commands:
+
+| Property | Payload | Effect |
+|----------|---------|--------|
+| `eurevia_status_reset` | `true` | Reboots the thermostat, configuration kept |
+| `eurevia_calib_but` | `"calib"` | Calibration routine (declared value; not captured in use) |
+| `eurevia_oad_req` | `"update"` | Firmware update request (not captured in use) |
+
+The converter declares all three as enums, but the tablet sends the **boolean**
+`true` for `eurevia_status_reset`. Trust the capture over the exposes.
+
+### `third/hvac/zone_NN/...` — flat per-zone values
+
+Outside the configurable prefix. One value per topic, already normalised — no
+JSON parsing, no key-shape guessing. `NN` is the zone id, zero-padded.
+
+| Topic suffix | Example shape |
+|--------------|---------------|
+| `thermostat/temperature`, `thermostat/setpoint`, `thermostat/mode`, `thermostat/boost` | number / bool |
+| `hvac/demand` | bool |
+| `sensors/humidity`, `sensors/presence`, `sensors/window` | number / label |
+| `power/battery`, `power/battery_percent` | label / percent |
+| `radio/lqi_percent` | percent |
+| `info/zone_name`, `info/version` | text |
+
+`info/version`, `power/battery_percent` and `radio/lqi_percent` are absent for a
+zone whose thermostat never completed its Zigbee interview — which is a cheaper
+test for that state than anything in the HVAC subtree.
+
+### `{prefix}/global/devices/{id}` — hub-level records
+
+| Id | Keys |
+|----|------|
+| 0 | `Screen_Timeout`, `Screen_Display_Date`, `Screen_Display_Weather`, `Screen_Display_Ecowatt`, `Screen_Custom_Brightness` |
+| 1 | `Month`, `Day`, `Hour`, `Minute`, `Memory` |
+| 2 | `Detector_ID` |
+| 3 | `Deployment_Date`, `Reset_Date`, `Previous_Deployment_Date`, `Reset_Counter`, `Boot`, `Boot_Soft`, `Boot_Hard`, `Total_Time`, `Active_Time_U1`, `Active_Time_U2` |
+| 4 | `value` |
+| 5 | Weather: `city`, `country`, `current`, `forecast` |
+
+Id 3 looks like per-zone boot bookkeeping, but a thermostat reboot left `Boot`
+and `Boot_Hard` unchanged and did not reset `Total_Time`, so what it counts is
+not established.
+
+### The rest
+
+| Topic | Contents |
+|-------|----------|
+| `{prefix}/embedded/devices/0` | On-hub sensors: `tmp`, `rh`, `dist`, `light` (`/exposes` gives units; `tmp`/`rh` are tenths) |
+| `{prefix}/embedded/info` | `version`, `status`, `msg`, `permitJoin` |
+| `{prefix}/global/usage` | `mode`, `cgu`, `rgpd`, `cloud_access`, `gtb_profile`, `commissioning_issues`, `zigbee_whithelist` *(sic)* |
+| `{prefix}/global/sav` | `state` — after-sales mode |
+| `{prefix}/network`, `{prefix}/network/ethernet/{1,2,br0}`, `{prefix}/network/wifi/{ap,client}` | Addressing and MACs |
+| `{prefix}/node-red/state` | `state` — the hub runs its HVAC logic in Node-RED |
+| `{prefix}/timezone` | `actual` plus the full tz list |
+| `{prefix}/installer` | Installer records (empty here) |
+| `sys/version` | `node-red`, `opcua`, `herdsman`, `eurevia-converter` |
+| `sys/project`, `sys/sectors`, `sys/scenarios` | Project, sectors, scenarios with their scheduling |
+| `sys/notifications`, `/config`, `/view` | Notification queue and its `maxEventCount` |
+
+`{prefix}/info` holds more than the three fields the integration reads from it:
+`latitude`, `longitude`, `city` and `altitude` are in there. It must stay out of
+the diagnostics export — today only `sw_version`, `serial` and `model_id` are
+taken from it, and that is deliberate.
+
 ## Device role detection
 
 Roles are inferred from keys present in each `{prefix}/hvac/devices/{id}` payload ([`domain/capabilities.py`](../custom_components/eurevia_regate_rsmart/domain/capabilities.py)):
