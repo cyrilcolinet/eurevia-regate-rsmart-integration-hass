@@ -50,12 +50,13 @@ class TempTrendSample:
     temperature: float
 
 
-def active_demand_direction(state: dict[str, Any]) -> str | None:
+def active_demand_direction(state: dict[str, Any], *, cooling_active: bool) -> str | None:
     """ "heat"/"cool" while the zone is calling AND allowed to run, else None.
 
     Anything that legitimately stops the terminal from answering the call —
     window open, authorization withdrawn, comm lost — must not be reported as a
-    stalled temperature.
+    stalled temperature. The heat/cool axis is installation-wide, from the system
+    device's PAC value, not something a zone picks for itself.
     """
     if as_bool(state.get("Com_Th")) is False:
         return None
@@ -70,18 +71,7 @@ def active_demand_direction(state: dict[str, Any]) -> str | None:
     for key in ("Authorized", "Water_Auth", "Operating_Auth"):
         if as_bool(state.get(key)) is False:
             return None
-    # Which way the zone wants to go, read off the gap to its own setpoint —
-    # `resolve_zone_hvac_action` answers "heat" for any asserted Demand, which
-    # says nothing about the direction the temperature should move.
-    temperature = as_float(state.get("Tmp"))
-    setpoint = read_active_setpoint(state)
-    if temperature is None or setpoint is None:
-        return None
-    if temperature < setpoint:
-        return "heat"
-    if temperature > setpoint:
-        return "cool"
-    return None
+    return "cool" if cooling_active else "heat"
 
 
 def _battery_low(state: dict[str, Any]) -> bool:
@@ -95,9 +85,10 @@ def track_temp_trend(
     previous: TempTrendSample | None,
     *,
     now: datetime,
+    cooling_active: bool,
 ) -> TempTrendSample | None:
     """Carry the demand-window sample forward, or restart it."""
-    direction = active_demand_direction(state)
+    direction = active_demand_direction(state, cooling_active=cooling_active)
     if direction is None:
         return None
     temperature = as_float(state.get("Tmp"))
@@ -124,16 +115,19 @@ def _no_temp_move_finding(
     elapsed = (now - sample.since).total_seconds()
     if elapsed < stall_after_s:
         return None
+    cooling = sample.direction == "cool"
     temperature = as_float(state.get("Tmp"))
-    setpoint = read_active_setpoint(state)
+    setpoint = read_active_setpoint(state, cooling_active=cooling)
     if temperature is None or setpoint is None:
         return None
-    # A zone hovering just under its setpoint has nothing left to prove; only a
-    # real remaining gap makes a flat temperature a fault.
-    if abs(setpoint - temperature) < min_gap_c:
+    # A zone already at — or past — its setpoint has nothing left to prove; only a
+    # real remaining gap, on the side it is working towards, makes a flat
+    # temperature a fault.
+    gap = temperature - setpoint if cooling else setpoint - temperature
+    if gap < min_gap_c:
         return None
     moved = temperature - sample.temperature
-    if sample.direction == "cool":
+    if cooling:
         moved = -moved
     if moved >= min_delta_c:
         return None
@@ -162,6 +156,7 @@ def evaluate_zone_health(
     min_delta_c: float,
     min_gap_c: float,
     weak_lqi_percent: int,
+    cooling_active: bool,
 ) -> list[HealthFinding]:
     """Findings for one zone; `sample` is the tracked demand window, if any."""
     findings: list[HealthFinding] = []
@@ -220,6 +215,7 @@ def evaluate_health(
     min_delta_c: float,
     min_gap_c: float,
     weak_lqi_percent: int,
+    cooling_active: bool,
 ) -> tuple[list[HealthFinding], dict[str, TempTrendSample]]:
     """Findings for every known zone, plus the refreshed trend samples."""
     findings: list[HealthFinding] = []
@@ -227,7 +223,9 @@ def evaluate_health(
     for zone_key, state in zone_state.items():
         if not state:
             continue
-        sample = track_temp_trend(state, samples.get(zone_key), now=now)
+        sample = track_temp_trend(
+            state, samples.get(zone_key), now=now, cooling_active=cooling_active
+        )
         if sample is not None:
             next_samples[zone_key] = sample
         zone_name = str((zone_cfg.get(zone_key) or {}).get("name") or zone_key)
@@ -242,6 +240,7 @@ def evaluate_health(
                 min_delta_c=min_delta_c,
                 min_gap_c=min_gap_c,
                 weak_lqi_percent=weak_lqi_percent,
+                cooling_active=cooling_active,
             )
         )
     return findings, next_samples

@@ -170,6 +170,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
             min_delta_c=HEALTH_STALL_MIN_DELTA_C,
             min_gap_c=HEALTH_STALL_MIN_GAP_C,
             weak_lqi_percent=HEALTH_WEAK_LQI_PERCENT,
+            cooling_active=store.cooling_active,
         )
         async_sync_health_issues(hass, entry, findings)
 

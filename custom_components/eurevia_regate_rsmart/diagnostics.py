@@ -93,6 +93,7 @@ async def async_get_config_entry_diagnostics(
             min_delta_c=HEALTH_STALL_MIN_DELTA_C,
             min_gap_c=HEALTH_STALL_MIN_GAP_C,
             weak_lqi_percent=HEALTH_WEAK_LQI_PERCENT,
+            cooling_active=store.cooling_active,
         )[0]
         if store
         else []
