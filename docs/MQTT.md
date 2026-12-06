@@ -91,8 +91,9 @@ JSON parsing, no key-shape guessing. `NN` is the zone id, zero-padded.
 | `info/zone_name`, `info/version` | text |
 
 `info/version`, `power/battery_percent` and `radio/lqi_percent` are absent for a
-zone whose thermostat never completed its Zigbee interview — which is a cheaper
-test for that state than anything in the HVAC subtree.
+zone that has no reSENS at all — one read from the hub's own embedded sensor,
+which `Th_Type: 0` and `Th_ID: "0"` mark in the HVAC payload. Such a zone still
+publishes `Battery: "Good"` and `Com_Th: true`: the hub answers for itself.
 
 ### `{prefix}/global/devices/{id}` — hub-level records
 

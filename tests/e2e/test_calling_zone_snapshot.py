@@ -283,14 +283,19 @@ def test_no_timer_is_published_in_the_wrong_unit(snapshot):
 
 
 def test_only_the_zones_with_a_radio_get_a_reboot_button(zone_state):
-    """Zone Alpha's thermostat has never completed its Zigbee interview, so the
-    hub reports `Th_ID: "0"` for it: there is no topic to reboot it on. The
-    other two carry an IEEE and are addressable."""
+    """Zone Alpha is read from the hub's own embedded sensor rather than a
+    reSENS, so the hub reports `Th_ID: "0"` for it: there is no radio to reboot.
+    The other two carry an IEEE and are addressable."""
     addressable = {zone_key: thermostat_ieee(state) for zone_key, state in zone_state.items()}
     assert sum(ieee is not None for ieee in addressable.values()) == 2, addressable
     for zone_key, ieee in addressable.items():
         raw = zone_state[zone_key].get("Th_ID")
         if ieee is None:
             assert raw in ("0", "", "Th_ID", None), (zone_key, raw)
+            # `Th_Type` is the hub's own discriminant, and it agrees: 0 is the
+            # embedded sensor, 1 a reSENS. Asserted so the claim in the
+            # docstring stays tied to the capture rather than to a comment.
+            assert zone_state[zone_key].get("Th_Type") == 0, zone_key
         else:
             assert ieee == raw
+            assert zone_state[zone_key].get("Th_Type") == 1, zone_key
