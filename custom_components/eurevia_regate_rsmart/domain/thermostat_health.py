@@ -26,6 +26,9 @@ SEVERITY_WARNING = "warning"
 # Only known-bad labels count: an unknown label must not become a standing warning.
 LOW_BATTERY_STATES = frozenset({"low", "faible", "bad", "critical", "empty", "vide", "dead"})
 
+# Far finer than the 0.1 K the hub reports, coarse enough to absorb float error.
+_DECIMALS = 3
+
 WINDOW_OPEN_VALUES = frozenset({"open", "ouvert", "ouverte"})
 
 
@@ -80,6 +83,22 @@ def _battery_low(state: dict[str, Any]) -> bool:
     return str(state.get("Battery") or "").strip().lower() in LOW_BATTERY_STATES
 
 
+def remaining_gap(state: dict[str, Any], *, cooling: bool) -> float | None:
+    """How far the zone still is from the setpoint in force, on its own axis.
+
+    Rounded here and nowhere else: the hub publishes 0.1 K steps, and
+    subtracting two of them lands up to ~3e-15 off the exact decimal, enough to
+    flip a threshold. Two copies of this arithmetic would disagree at exactly
+    `min_gap_c`.
+    """
+    temperature = as_float(state.get("Tmp"))
+    setpoint = read_active_setpoint(state, cooling_active=cooling)
+    if temperature is None or setpoint is None:
+        return None
+    gap = temperature - setpoint if cooling else setpoint - temperature
+    return round(gap, _DECIMALS)
+
+
 def track_temp_trend(
     state: dict[str, Any],
     previous: TempTrendSample | None,
@@ -123,13 +142,16 @@ def _no_temp_move_finding(
     # A zone already at — or past — its setpoint has nothing left to prove; only a
     # real remaining gap, on the side it is working towards, makes a flat
     # temperature a fault.
-    gap = temperature - setpoint if cooling else setpoint - temperature
-    if gap < min_gap_c:
+    gap = remaining_gap(state, cooling=cooling)
+    if gap is None or gap < min_gap_c:
         return None
     moved = temperature - sample.temperature
     if cooling:
         moved = -moved
-    if moved >= min_delta_c:
+    # Rounded for the same reason as the gap: 18.9 - 18.6 is 0.29999999999999716,
+    # so a zone that rose by exactly min_delta_c stayed reported as stalled,
+    # while 18.0 - 18.3 cleared. Same rise, opposite verdict.
+    if round(moved, _DECIMALS) >= min_delta_c:
         return None
     return HealthFinding(
         zone_key=zone_key,

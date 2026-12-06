@@ -220,3 +220,31 @@ def test_zigbee_inventory_spots_the_repeater():
         "has_repeater": False,
         "devices": [],
     }
+
+
+def test_a_rise_of_exactly_the_threshold_clears_the_stall():
+    """Floating point decided this, not the rise: `18.9 - 18.6` is
+    0.29999999999999716, so the zone that had moved stayed reported as stalled
+    while `18.0 -> 18.3`, the same rise, cleared."""
+    for start, reached in ((18.6, 18.9), (21.1, 21.4), (18.0, 18.3), (19.7, 20.0)):
+        sample = TempTrendSample("heat", NOW, start)
+        state = healthy(Demand=True, Tmp=reached, Stp_Comf=start + 4)
+        assert checks(state, sample, now=LATE) == set(), f"{start} -> {reached}"
+
+    # One step below the threshold is still a stall, whatever the decimals.
+    for start, reached in ((18.6, 18.8), (21.1, 21.3)):
+        sample = TempTrendSample("heat", NOW, start)
+        state = healthy(Demand=True, Tmp=reached, Stp_Comf=start + 4)
+        assert checks(state, sample, now=LATE) == {CHECK_NO_TEMP_MOVE}, f"{start} -> {reached}"
+
+
+def test_a_gap_of_exactly_the_minimum_still_counts():
+    """The same float error on the gap comparison hides a real stall instead.
+
+    Rarer than on the rise: of the 0.1 K pairs exactly 1.0 K apart between 5 and
+    35 degrees, six land under, and `16.4 - 15.4` is one of them at
+    0.9999999999999982.
+    """
+    sample = TempTrendSample("heat", NOW, 15.4)
+    state = healthy(Demand=True, Tmp=15.4, Stp_Comf=16.4)
+    assert checks(state, sample, now=LATE) == {CHECK_NO_TEMP_MOVE}
