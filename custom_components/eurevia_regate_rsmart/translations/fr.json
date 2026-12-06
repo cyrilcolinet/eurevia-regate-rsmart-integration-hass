@@ -194,6 +194,8 @@
       "terminal_pid_prop_band_cfg": { "name": "PID bande proportionnelle (cfg)" },
       "terminal_pid_smooth_factor_cfg": { "name": "PID facteur lissage (cfg)" },
       "connectivity": { "name": "Connexion MQTT" },
+      "hub_last_error": { "name": "Dernière erreur du hub" },
+      "zigbee_repeaters": { "name": "Répéteurs Zigbee" },
       "zone_humidity": { "name": "Humidité" },
       "zone_battery_state": { "name": "Batterie" },
       "zone_battery_low": { "name": "Batterie faible" },
@@ -208,6 +210,9 @@
       "zone_demand": { "name": "Demande" },
       "zone_sw_version": { "name": "Version firmware" },
       "zone_lqi_date": { "name": "Horodatage LQI" }
+    },
+    "button": {
+      "zigbee_mesh_scan": { "name": "Analyser le maillage Zigbee" }
     },
     "number": {
       "zone_stp_comf": { "name": "Consigne confort" },

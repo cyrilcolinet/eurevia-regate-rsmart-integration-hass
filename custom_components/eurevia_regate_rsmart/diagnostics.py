@@ -20,6 +20,7 @@ from .const import (
     HEALTH_WEAK_LQI_PERCENT,
 )
 from .domain.capabilities import HvacDeviceProfile
+from .domain.hub_log import parse_hub_log, redact_hub_log, summarize_hub_log
 from .domain.telemetry_profile import (
     build_github_new_issue_url,
     is_placeholder_thermostat,
@@ -29,6 +30,7 @@ from .domain.telemetry_profile import (
     unknown_keys_for_profile,
 )
 from .domain.thermostat_health import evaluate_health, zigbee_inventory
+from .domain.zigbee_mesh import zone_mesh_links
 from .store import RegateStore
 
 REDACT = {CONF_HOST, "Th_ID", "Th_Name", "Zone_Name", "Custom_Zone_Name"}
@@ -140,6 +142,17 @@ async def async_get_config_entry_diagnostics(
             for finding in findings
         ],
         "zigbee": zigbee_inventory(store.zigbee_raw) if store else {},
+        "zigbee_mesh": {
+            "scanned_at": store.zigbee_mesh_at.isoformat()
+            if store and store.zigbee_mesh_at
+            else None,
+            "router_count": store.zigbee_mesh.router_count if store and store.zigbee_mesh else None,
+            "zones": zone_mesh_links(store.zigbee_mesh, store.zone_cfg) if store else {},
+        },
+        "hub_log": {
+            **(summarize_hub_log(parse_hub_log(store.hub_log)) if store else {}),
+            "text": redact_hub_log(store.hub_log) if store else "",
+        },
         "hvac_profiles": profiles,
         "zone_mappings": list(store.zone_key_to_hvac_id.items()) if store else [],
         "sample_zone_state": async_redact_data(

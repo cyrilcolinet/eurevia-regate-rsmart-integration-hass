@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigEntry
 from .domain.capabilities import HvacDiscovery, discover_hvac_devices
 from .domain.system_registry import COOLING_PAC_VALUE
 from .domain.thermostat_health import TempTrendSample
+from .domain.zigbee_mesh import MeshSnapshot
 from .lib.conversion import as_int
 from .mqtt import SimpleMqttClient
 
@@ -36,6 +37,9 @@ class RegateStore:
     hub_sw_version: str | None = None
     hub_serial: str | None = None
     hub_model_id: str | None = None
+    hub_log: str = ""
+    zigbee_mesh: MeshSnapshot | None = None
+    zigbee_mesh_at: datetime | None = None
     mqtt_connected: bool = False
     mqtt_disconnect_notified: bool = False
     last_mqtt_message_at: datetime | None = None

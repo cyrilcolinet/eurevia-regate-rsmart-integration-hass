@@ -33,12 +33,16 @@ from .const import (
     MQTT_STALE_CHECK_INTERVAL_S,
     MQTT_STALE_THRESHOLD_S,
     SIGNAL_DISCOVERY_UPDATED,
+    SIGNAL_HUB_LOG_UPDATED,
     SIGNAL_HVAC_DEVICE_STATE_UPDATED,
     SIGNAL_MQTT_CONNECTION_CHANGED,
+    SIGNAL_ZIGBEE_MESH_UPDATED,
     SIGNAL_ZONE_STATE_UPDATED,
     SIGNAL_ZONES_UPDATED,
+    Z2M_NETWORKMAP_RESPONSE_TOPIC,
     parse_hub_info,
     parse_hvac_device_id,
+    topic_hub_log,
     topic_hvac_devices,
     topic_info,
     topic_zigbee_devices,
@@ -52,6 +56,7 @@ from .domain import (
     is_thermostat_hvac_payload,
     normalize_th_id,
 )
+from .domain.zigbee_mesh import parse_networkmap
 from .lib.observability import is_mqtt_stale
 from .mqtt import MqttConnInfo, SimpleMqttClient
 from .repair import (
@@ -70,6 +75,7 @@ from .store import RegateStore, cancel_scheduled_checks
 _LOGGER = logging.getLogger(LOGGER)
 
 PLATFORMS: list[Platform] = [
+    Platform.BUTTON,
     Platform.CLIMATE,
     Platform.SENSOR,
     Platform.FAN,
@@ -280,6 +286,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
             _LOGGER.debug("MQTT payload decode failed for topic=%s", topic, exc_info=True)
             return
 
+        if topic == topic_hub_log(prefix):
+            if text != store.hub_log:
+                store.hub_log = text
+                async_dispatcher_send(hass, f"{SIGNAL_HUB_LOG_UPDATED}_{entry.entry_id}")
+            return
+
+        if topic == Z2M_NETWORKMAP_RESPONSE_TOPIC:
+            try:
+                snapshot = parse_networkmap(json.loads(text))
+            except json.JSONDecodeError:
+                _LOGGER.debug("Invalid JSON on topic=%s", topic)
+                return
+            if snapshot is None:
+                return
+            store.zigbee_mesh = snapshot
+            store.zigbee_mesh_at = datetime.now(UTC)
+            async_dispatcher_send(hass, f"{SIGNAL_ZIGBEE_MESH_UPDATED}_{entry.entry_id}")
+            return
+
         if topic == topic_info(prefix):
             try:
                 data = json.loads(text)
@@ -384,6 +409,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
     try:
         await client.start()
         await client.subscribe(topic_info(prefix))
+        await client.subscribe(topic_hub_log(prefix))
+        await client.subscribe(Z2M_NETWORKMAP_RESPONSE_TOPIC)
         await client.subscribe(topic_zones(prefix))
         await client.subscribe(topic_zigbee_devices(prefix))
         await client.subscribe(topic_hvac_devices(prefix))

@@ -132,7 +132,7 @@ def test_health_checks_are_silent_on_the_frozen_snapshot(
     regate_snapshot, hvac_raw, hvac_id_to_th_id
 ):
     """A healthy install must raise nothing — hand-built dicts can't prove that."""
-    from datetime import UTC, datetime
+    from datetime import UTC, datetime, timedelta
 
     from eurevia_regate_rsmart.const import (
         HEALTH_STALL_AFTER_S,
@@ -160,5 +160,27 @@ def test_health_checks_are_silent_on_the_frozen_snapshot(
         cooling_active=False,
     )
     assert findings == []
-    # A fresh sample cannot stall: the window only just opened.
-    assert all(sample.since is not None for sample in samples.values())
+
+    # A fresh sample cannot stall, so replay the tick past the window with the
+    # same payloads: that is the only way this guard reaches the stall path.
+    now = datetime.now(UTC)
+    thresholds = {
+        "stall_after_s": HEALTH_STALL_AFTER_S,
+        "min_delta_c": HEALTH_STALL_MIN_DELTA_C,
+        "min_gap_c": HEALTH_STALL_MIN_GAP_C,
+        "weak_lqi_percent": HEALTH_WEAK_LQI_PERCENT,
+        "cooling_active": False,
+    }
+    _first, samples = evaluate_health(zone_state, zone_cfg, {}, now=now, **thresholds)
+    assert samples, "no zone is calling, so the demand-window tracker stays unproven"
+    later, _ = evaluate_health(
+        zone_state,
+        zone_cfg,
+        samples,
+        now=now + timedelta(seconds=HEALTH_STALL_AFTER_S + 60),
+        **thresholds,
+    )
+    # The snapshot's calling zone sits 2.5 °C ABOVE its eco heating setpoint, so a
+    # flat temperature there is not a fault. Drop the setpoint-gap guard and this
+    # goes red — which is the point of replaying the tick.
+    assert later == []
