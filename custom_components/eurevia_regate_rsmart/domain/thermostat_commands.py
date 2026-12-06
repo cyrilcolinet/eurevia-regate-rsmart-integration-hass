@@ -1,9 +1,13 @@
 """Commands addressed to a reSENS thermostat (pure logic, no HA imports).
 
 The reGATE mirrors its internal zigbee2mqtt on `{prefix}/zigbee/devices/{ieee}`
-and accepts writes on the `/set` child, so a thermostat can be reached without
-talking to zigbee2mqtt directly. Captured from the hub's own tablet, which
-publishes to that topic and to `zigbee2mqtt/{ieee}/set` at the same time.
+and these are written to the `/set` child.
+
+Captured from the hub's own tablet, which on every action publishes to that
+topic *and* to `zigbee2mqtt/{ieee}/set` within the same second. **Which of the
+two the firmware acts on is not established** — one publisher writing both fits
+the capture as well as the hub forwarding. If it is the latter, these buttons
+are silent no-ops. See `docs/MQTT.md` for the probe that would settle it.
 """
 
 from __future__ import annotations
