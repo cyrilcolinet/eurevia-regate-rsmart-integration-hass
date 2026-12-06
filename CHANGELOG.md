@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.5.2...v1.6.0) (2026-12-06)
+
+
+### Features
+
+* **diagnostics:** hub vitals and global alarm ([1156426](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/1156426b30a074d68e02395fe63e30b24399143d))
+* **diagnostics:** thermostat health, log and mesh ([972c976](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/972c976019f748623b232e9cb8e9b3f10fef45ea))
+
 ## [1.5.2](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.5.1...v1.5.2) (2026-11-13)
 
 
