@@ -28,11 +28,13 @@ from .const import (
     HEALTH_STALL_MIN_DELTA_C,
     HEALTH_STALL_MIN_GAP_C,
     HEALTH_WEAK_LQI_PERCENT,
+    HUB_HEALTH_PUSH_INTERVAL_S,
     LOGGER,
     MQTT_DISCONNECTED_REPAIR_DELAY_S,
     MQTT_STALE_CHECK_INTERVAL_S,
     MQTT_STALE_THRESHOLD_S,
     SIGNAL_DISCOVERY_UPDATED,
+    SIGNAL_HUB_HEALTH_UPDATED,
     SIGNAL_HUB_LOG_UPDATED,
     SIGNAL_HVAC_DEVICE_STATE_UPDATED,
     SIGNAL_MQTT_CONNECTION_CHANGED,
@@ -40,10 +42,13 @@ from .const import (
     SIGNAL_ZONE_STATE_UPDATED,
     SIGNAL_ZONES_UPDATED,
     Z2M_NETWORKMAP_RESPONSE_TOPIC,
+    diagnostic_topics,
     parse_hub_info,
     parse_hvac_device_id,
+    topic_global_health,
     topic_hub_log,
     topic_hvac_devices,
+    topic_hvac_root,
     topic_info,
     topic_zigbee_devices,
     topic_zones,
@@ -56,15 +61,18 @@ from .domain import (
     is_thermostat_hvac_payload,
     normalize_th_id,
 )
+from .domain.hub_health import global_alarm_active
 from .domain.zigbee_mesh import parse_networkmap
 from .lib.observability import is_mqtt_stale
 from .mqtt import MqttConnInfo, SimpleMqttClient
 from .repair import (
     async_clear_all_entry_issues,
     async_clear_health_issues,
+    async_create_global_alarm_issue,
     async_create_mqtt_disconnected_issue,
     async_create_mqtt_stale_issue,
     async_create_zones_empty_issue,
+    async_delete_global_alarm_issue,
     async_delete_mqtt_disconnected_issue,
     async_delete_mqtt_stale_issue,
     async_delete_zones_empty_issue,
@@ -277,13 +285,49 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
             model_id=store.hub_model_id,
         )
 
+    quiet_topics = diagnostic_topics(prefix)
+
     async def on_message(topic: str, payload: bytes) -> None:
-        store.last_mqtt_message_at = datetime.now(UTC)
-        async_delete_mqtt_stale_issue(hass, entry.entry_id)
+        if topic not in quiet_topics:
+            store.last_mqtt_message_at = datetime.now(UTC)
+            async_delete_mqtt_stale_issue(hass, entry.entry_id)
         try:
             text = payload.decode("utf-8", errors="ignore")
         except Exception:
             _LOGGER.debug("MQTT payload decode failed for topic=%s", topic, exc_info=True)
+            return
+
+        if topic == topic_global_health(prefix):
+            try:
+                data = json.loads(text)
+            except json.JSONDecodeError:
+                _LOGGER.debug("Invalid JSON on topic=%s", topic)
+                return
+            if isinstance(data, dict):
+                store.hub_health = data
+                now = datetime.now(UTC)
+                pushed_at = store.hub_health_pushed_at
+                if (
+                    pushed_at is None
+                    or (now - pushed_at).total_seconds() >= HUB_HEALTH_PUSH_INTERVAL_S
+                ):
+                    store.hub_health_pushed_at = now
+                    async_dispatcher_send(hass, f"{SIGNAL_HUB_HEALTH_UPDATED}_{entry.entry_id}")
+            return
+
+        if topic == topic_hvac_root(prefix):
+            try:
+                data = json.loads(text)
+            except json.JSONDecodeError:
+                _LOGGER.debug("Invalid JSON on topic=%s", topic)
+                return
+            if not isinstance(data, dict):
+                return
+            store.hvac_root = data
+            if global_alarm_active(data):
+                async_create_global_alarm_issue(hass, entry)
+            else:
+                async_delete_global_alarm_issue(hass, entry.entry_id)
             return
 
         if topic == topic_hub_log(prefix):
@@ -410,6 +454,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
         await client.start()
         await client.subscribe(topic_info(prefix))
         await client.subscribe(topic_hub_log(prefix))
+        await client.subscribe(topic_global_health(prefix))
+        await client.subscribe(topic_hvac_root(prefix))
         await client.subscribe(Z2M_NETWORKMAP_RESPONSE_TOPIC)
         await client.subscribe(topic_zones(prefix))
         await client.subscribe(topic_zigbee_devices(prefix))

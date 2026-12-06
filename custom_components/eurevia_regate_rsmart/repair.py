@@ -22,6 +22,10 @@ def issue_id_mqtt_stale(entry_id: str) -> str:
     return f"mqtt_stale_{entry_id}"
 
 
+def issue_id_global_alarm(entry_id: str) -> str:
+    return f"global_alarm_{entry_id}"
+
+
 def issue_id_unsupported_profile(entry_id: str, fingerprint: str) -> str:
     return f"unsupported_profile_{entry_id}_{fingerprint[:16]}"
 
@@ -91,6 +95,23 @@ def async_delete_mqtt_stale_issue(hass: HomeAssistant, entry_id: str) -> None:
     ir.async_delete_issue(hass, DOMAIN, issue_id_mqtt_stale(entry_id))
 
 
+def async_create_global_alarm_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id_global_alarm(entry.entry_id),
+        is_fixable=False,
+        issue_domain=DOMAIN,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="global_alarm",
+        translation_placeholders={"host": entry.data.get("host", "")},
+    )
+
+
+def async_delete_global_alarm_issue(hass: HomeAssistant, entry_id: str) -> None:
+    ir.async_delete_issue(hass, DOMAIN, issue_id_global_alarm(entry_id))
+
+
 def async_sync_unsupported_profile_issues(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -151,3 +172,4 @@ def async_clear_all_entry_issues(hass: HomeAssistant, entry_id: str) -> None:
     async_delete_mqtt_stale_issue(hass, entry_id)
     async_clear_unsupported_profile_issues(hass, entry_id)
     async_clear_health_issues(hass, entry_id)
+    async_delete_global_alarm_issue(hass, entry_id)

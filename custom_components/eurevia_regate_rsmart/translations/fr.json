@@ -77,6 +77,10 @@
     "zone_no_temp_move": {
       "title": "{zone} : la température ne bouge pas",
       "description": "La zone **{zone}** appelle depuis {minutes} minutes avec une consigne de {setpoint} °C, et sa température est passée de {start_temp} °C à {temp} °C. Vérifiez la température d'eau du terminal, la vanne de la zone, et que la production tourne."
+    },
+    "global_alarm": {
+      "title": "Le reGATE signale une alarme système",
+      "description": "Le reGATE a activé son indicateur d'alarme générale (**Global_Alarm**) sur le topic HVAC. Le hub ne précise pas la cause : regardez l'application rSMART, ainsi que le capteur de journal du hub au cas où une erreur y ait été enregistrée au même moment."
     }
   },
   "exceptions": {
@@ -196,6 +200,14 @@
       "connectivity": { "name": "Connexion MQTT" },
       "hub_last_error": { "name": "Dernière erreur du hub" },
       "zigbee_repeaters": { "name": "Répéteurs Zigbee" },
+      "hub_uptime": { "name": "Temps de fonctionnement du hub" },
+      "hub_cpu_temp": { "name": "Température CPU du hub" },
+      "hub_load": { "name": "Charge moyenne du hub" },
+      "hub_ram": { "name": "Mémoire utilisée du hub" },
+      "hub_disk": { "name": "Stockage utilisé du hub" },
+      "hub_zigbee_restarts": { "name": "Redémarrages Zigbee du hub" },
+      "hub_hard_reboots": { "name": "Redémarrages forcés du hub" },
+      "hub_last_incident": { "name": "Dernier incident du hub" },
       "zone_humidity": { "name": "Humidité" },
       "zone_battery_state": { "name": "Batterie" },
       "zone_battery_low": { "name": "Batterie faible" },

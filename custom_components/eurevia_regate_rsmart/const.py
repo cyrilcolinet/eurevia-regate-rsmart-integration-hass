@@ -29,7 +29,13 @@ SIGNAL_HVAC_DEVICE_STATE_UPDATED = f"{DOMAIN}_hvac_device_state_updated"
 SIGNAL_DISCOVERY_UPDATED = f"{DOMAIN}_discovery_updated"
 SIGNAL_MQTT_CONNECTION_CHANGED = f"{DOMAIN}_mqtt_connection_changed"
 SIGNAL_HUB_LOG_UPDATED = f"{DOMAIN}_hub_log_updated"
+SIGNAL_HUB_HEALTH_UPDATED = f"{DOMAIN}_hub_health_updated"
 SIGNAL_ZIGBEE_MESH_UPDATED = f"{DOMAIN}_zigbee_mesh_updated"
+
+# The hub publishes its vitals every ~10 s (measured). Load, RAM and CPU
+# temperature move on every tick, so pushing each one would triple the state
+# writes of these eight diagnostic sensors for no diagnostic gain.
+HUB_HEALTH_PUSH_INTERVAL_S = 60
 
 MQTT_DISCONNECTED_REPAIR_DELAY_S = 600
 MQTT_STALE_THRESHOLD_S = 900
@@ -54,6 +60,31 @@ Z2M_NETWORKMAP_REQUEST_PAYLOAD = '{"type":"raw","routes":true}'
 
 def topic_hub_log(prefix: str) -> str:
     return f"{prefix}/logs"
+
+
+def topic_global_health(prefix: str) -> str:
+    return f"{prefix}/global/health"
+
+
+def topic_hvac_root(prefix: str) -> str:
+    """`{prefix}/hvac` — system-wide HVAC flags, not the per-device subtree."""
+    return f"{prefix}/hvac"
+
+
+def diagnostic_topics(prefix: str) -> frozenset[str]:
+    """Topics that say nothing about the HVAC flow still running.
+
+    The hub's watchdog publishes its vitals every few seconds, and the log and
+    the mesh answer come from elsewhere too. Letting any of them refresh the
+    liveness stamp would mean the stale check can never fire again.
+    """
+    return frozenset(
+        {
+            topic_global_health(prefix),
+            topic_hub_log(prefix),
+            Z2M_NETWORKMAP_RESPONSE_TOPIC,
+        }
+    )
 
 
 def topic_zones(prefix: str) -> str:

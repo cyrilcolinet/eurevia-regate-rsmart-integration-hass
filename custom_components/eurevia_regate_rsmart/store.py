@@ -38,6 +38,9 @@ class RegateStore:
     hub_serial: str | None = None
     hub_model_id: str | None = None
     hub_log: str = ""
+    hub_health: dict[str, Any] = field(default_factory=dict)
+    hub_health_pushed_at: datetime | None = None
+    hvac_root: dict[str, Any] = field(default_factory=dict)
     zigbee_mesh: MeshSnapshot | None = None
     zigbee_mesh_at: datetime | None = None
     mqtt_connected: bool = False
