@@ -252,6 +252,8 @@
       "outdoor_pm10": { "name": "PM10" },
       "outdoor_epa_index": { "name": "Indice de qualité de l'air (US EPA)" },
       "outdoor_defra_index": { "name": "Indice de qualité de l'air (UK DEFRA)" },
+      "thermostat_voltage": { "name": "Tension d'alimentation" },
+      "thermostat_last_seen": { "name": "Vu pour la dernière fois" },
       "zone_humidity": { "name": "Humidité" },
       "zone_battery_state": { "name": "Batterie" },
       "zone_battery_low": { "name": "Batterie faible" },

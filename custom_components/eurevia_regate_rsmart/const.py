@@ -32,6 +32,7 @@ SIGNAL_HUB_LOG_UPDATED = f"{DOMAIN}_hub_log_updated"
 SIGNAL_HUB_HEALTH_UPDATED = f"{DOMAIN}_hub_health_updated"
 SIGNAL_EMBEDDED_UPDATED = f"{DOMAIN}_embedded_updated"
 SIGNAL_OUTDOOR_UPDATED = f"{DOMAIN}_outdoor_updated"
+SIGNAL_ZIGBEE_DEVICE_UPDATED = f"{DOMAIN}_zigbee_device_updated"
 SIGNAL_ZIGBEE_MESH_UPDATED = f"{DOMAIN}_zigbee_mesh_updated"
 
 # The hub publishes its vitals every ~10 s (measured). Load, RAM and CPU
@@ -121,6 +122,31 @@ def topic_embedded_device(prefix: str) -> str:
     an exact topic is what `diagnostic_topics` can match.
     """
     return f"{prefix}/embedded/devices/0"
+
+
+def topic_zigbee_device_states(prefix: str) -> str:
+    """`{prefix}/zigbee/devices/+` — one topic per paired Zigbee device.
+
+    The wildcard also matches the hub's own children of that namespace —
+    `scan`, `whitelist`, `info` — so what arrives has to be filtered by
+    `parse_zigbee_device_ieee` rather than trusted.
+    """
+    return f"{prefix}/zigbee/devices/+"
+
+
+def parse_zigbee_device_ieee(topic: str, prefix: str) -> str | None:
+    """The IEEE from `{prefix}/zigbee/devices/{ieee}`, or None.
+
+    None for the hub's own `scan` / `whitelist` / `info` children of the same
+    namespace, and for the `/set` and `/exposes` grandchildren.
+    """
+    from .domain.thermostat_commands import IEEE_RE
+
+    base = f"{prefix}/zigbee/devices/"
+    if not topic.startswith(base):
+        return None
+    tail = topic[len(base) :]
+    return tail if IEEE_RE.match(tail) else None
 
 
 def topic_zigbee_device_set(prefix: str, ieee: str) -> str:

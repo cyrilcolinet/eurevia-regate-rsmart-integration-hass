@@ -45,6 +45,9 @@ class RegateStore:
     # Holds `city` and `country` alongside the readings, so it is kept out
     # of the diagnostics export on purpose. See `domain/outdoor.py`.
     outdoor: dict[str, Any] = field(default_factory=dict)
+    # Keyed by IEEE. Carries the room name the installer typed into the
+    # thermostat, so it is kept out of the diagnostics export on purpose.
+    zigbee_device_state: dict[str, dict[str, Any]] = field(default_factory=dict)
     hvac_root: dict[str, Any] = field(default_factory=dict)
     zigbee_mesh: MeshSnapshot | None = None
     zigbee_mesh_at: datetime | None = None
