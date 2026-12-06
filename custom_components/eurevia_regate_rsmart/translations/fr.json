@@ -57,6 +57,26 @@
     "unsupported_profile": {
       "title": "Profil MQTT reGATE non supporté",
       "description": "Les rôles **{roles}** sont détectés sur votre reGATE mais pas encore exposés dans Home Assistant (prévu — voir roadmap). Exportez les diagnostics depuis la page de l'intégration pour un lien GitHub pré-rempli."
+    },
+    "zone_comm_lost": {
+      "title": "{zone} : thermostat hors ligne",
+      "description": "Le reGATE ne reçoit aucune réponse du thermostat **{zone}** et signale la zone en mode dégradé (son journal : *Perte de communication, mode dégradé actif*). Vérifiez d'abord les piles du thermostat, puis son lien Zigbee : un thermostat qui décroche souvent est trop loin du hub ou du répéteur dont il dépend."
+    },
+    "zone_not_authorized": {
+      "title": "{zone} : zone non autorisée",
+      "description": "Le thermostat **{zone}** répond, mais le reGATE signale la zone comme non autorisée à fonctionner : elle ne chauffera ni ne refroidira, quelle que soit la consigne. Vérifiez l'autorisation de la zone dans l'application rSMART."
+    },
+    "zone_battery_low": {
+      "title": "{zone} : pile du thermostat faible",
+      "description": "Le thermostat **{zone}** signale sa pile comme **{battery}**. Remplacez-la avant qu'il ne quitte le réseau Zigbee et que la zone ne repasse en mode dégradé."
+    },
+    "zone_link_weak": {
+      "title": "{zone} : lien Zigbee faible",
+      "description": "Le thermostat **{zone}** ne signale que **{lqi} %** de qualité de liaison. Attendez-vous à des décrochages et à des changements de consigne lents. Le hub remonte la qualité de tout le chemin : le maillon faible peut être la liaison du répéteur vers le reGATE plutôt que celle du thermostat."
+    },
+    "zone_no_temp_move": {
+      "title": "{zone} : la température ne bouge pas",
+      "description": "La zone **{zone}** appelle depuis {minutes} minutes avec une consigne de {setpoint} °C, et sa température est passée de {start_temp} °C à {temp} °C. Vérifiez la température d'eau du terminal, la vanne de la zone, et que la production tourne."
     }
   },
   "exceptions": {
@@ -174,6 +194,8 @@
       "terminal_pid_prop_band_cfg": { "name": "PID bande proportionnelle (cfg)" },
       "terminal_pid_smooth_factor_cfg": { "name": "PID facteur lissage (cfg)" },
       "connectivity": { "name": "Connexion MQTT" },
+      "hub_last_error": { "name": "Dernière erreur du hub" },
+      "zigbee_repeaters": { "name": "Répéteurs Zigbee" },
       "zone_humidity": { "name": "Humidité" },
       "zone_battery_state": { "name": "Batterie" },
       "zone_battery_low": { "name": "Batterie faible" },
@@ -188,6 +210,9 @@
       "zone_demand": { "name": "Demande" },
       "zone_sw_version": { "name": "Version firmware" },
       "zone_lqi_date": { "name": "Horodatage LQI" }
+    },
+    "button": {
+      "zigbee_mesh_scan": { "name": "Analyser le maillage Zigbee" }
     },
     "number": {
       "zone_stp_comf": { "name": "Consigne confort" },

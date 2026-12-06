@@ -14,8 +14,10 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import (
     DOMAIN,
     SIGNAL_DISCOVERY_UPDATED,
+    SIGNAL_HUB_LOG_UPDATED,
     SIGNAL_HVAC_DEVICE_STATE_UPDATED,
     SIGNAL_MQTT_CONNECTION_CHANGED,
+    SIGNAL_ZIGBEE_MESH_UPDATED,
     SIGNAL_ZONES_UPDATED,
 )
 from .domain import resolve_terminal_state
@@ -25,6 +27,8 @@ from .domain.entity_discovery import (
     zone_sensor_specs_for_zone,
 )
 from .domain.field_registry import FieldSensorSpec
+from .domain.hub_log import parse_hub_log, summarize_hub_log
+from .domain.zigbee_mesh import zone_mesh_links
 from .entity import EureviaRegateEntity, EureviaZoneEntity, bloc_cvc_device_info, zone_device_info
 from .platforms import setup_dynamic_entities, zone_keys_from_store
 from .store import get_store
@@ -62,6 +66,110 @@ class EureviaRegateConnectivitySensor(EureviaRegateEntity, SensorEntity):
             "mqtt_connected": self._store.mqtt_connected,
             "last_mqtt_message_at": last.isoformat() if last else None,
         }
+
+
+class EureviaRegateHubLogSensor(EureviaRegateEntity, SensorEntity):
+    """When the hub last logged an error, with its tally in the attributes.
+
+    The hub keeps ~50 syslog lines, so this is the record of the brief thermostat
+    drops the periodic health check cannot catch. The state is the timestamp as
+    logged — syslog carries no year, so it is a string, not a timestamp.
+    """
+
+    _attr_translation_key = "hub_last_error"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, entry_id: str) -> None:
+        super().__init__(hass, entry, entry_id)
+        self._attr_unique_id = f"{DOMAIN}_{entry.entry_id}_hub_last_error"
+        self._log_unsub = None
+
+    @property
+    def device_info(self):
+        return bloc_cvc_device_info(self._entry)
+
+    def _summary(self) -> dict[str, Any]:
+        return summarize_hub_log(parse_hub_log(self._store.hub_log))
+
+    @property
+    def native_value(self) -> str | None:
+        return self._summary()["last_error_at"]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        summary = self._summary()
+        summary.pop("last_error_at", None)
+        return summary
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._log_unsub = async_dispatcher_connect(
+            self.hass,
+            f"{SIGNAL_HUB_LOG_UPDATED}_{self._entry_id}",
+            self.async_write_ha_state,
+        )
+
+    async def async_will_remove_from_hass(self) -> None:
+        if self._log_unsub:
+            self._log_unsub()
+            self._log_unsub = None
+        await super().async_will_remove_from_hass()
+
+
+class EureviaRegateZigbeeMeshSensor(EureviaRegateEntity, SensorEntity):
+    """Repeater count, with each thermostat's parent link in the attributes.
+
+    Filled by a network-map scan — the Zigbee scan button, the hub's own
+    zigbee2mqtt frontend, or `scripts/zigbee_mesh.py`. Unknown until one runs.
+    """
+
+    _attr_translation_key = "zigbee_repeaters"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, entry_id: str) -> None:
+        super().__init__(hass, entry, entry_id)
+        self._attr_unique_id = f"{DOMAIN}_{entry.entry_id}_zigbee_repeaters"
+        self._mesh_unsub = None
+
+    @property
+    def device_info(self):
+        return bloc_cvc_device_info(self._entry)
+
+    @property
+    def native_value(self) -> int | None:
+        mesh = self._store.zigbee_mesh
+        return mesh.router_count if mesh else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        store = self._store
+        scanned_at = store.zigbee_mesh_at
+        return {
+            "scanned_at": scanned_at.isoformat() if scanned_at else None,
+            "device_count": len(store.zigbee_mesh.nodes) if store.zigbee_mesh else None,
+            # `parent_lqi` is how well the parent hears the thermostat: a sleepy
+            # end device reports no readings of its own.
+            "zones": zone_mesh_links(store.zigbee_mesh, store.zone_cfg),
+            "unreachable": [
+                node.ieee
+                for node in (store.zigbee_mesh.nodes if store.zigbee_mesh else ())
+                if node.unreachable
+            ],
+        }
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._mesh_unsub = async_dispatcher_connect(
+            self.hass,
+            f"{SIGNAL_ZIGBEE_MESH_UPDATED}_{self._entry_id}",
+            self.async_write_ha_state,
+        )
+
+    async def async_will_remove_from_hass(self) -> None:
+        if self._mesh_unsub:
+            self._mesh_unsub()
+            self._mesh_unsub = None
+        await super().async_will_remove_from_hass()
 
 
 class EureviaRegateTerminalSensor(EureviaRegateEntity, SensorEntity):
@@ -171,7 +279,11 @@ async def async_setup_entry(
         if "connectivity" in added_terminal:
             return []
         added_terminal.add("connectivity")
-        return [EureviaRegateConnectivitySensor(hass, entry, entry.entry_id)]
+        return [
+            EureviaRegateConnectivitySensor(hass, entry, entry.entry_id),
+            EureviaRegateHubLogSensor(hass, entry, entry.entry_id),
+            EureviaRegateZigbeeMeshSensor(hass, entry, entry.entry_id),
+        ]
 
     def build_terminal_entities() -> list[SensorEntity]:
         discovery = store.discovery

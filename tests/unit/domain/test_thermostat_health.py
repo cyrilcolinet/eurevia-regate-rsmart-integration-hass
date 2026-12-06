@@ -1,0 +1,222 @@
+"""Tests for per-zone thermostat health checks."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from eurevia_regate_rsmart.domain.thermostat_health import (
+    CHECK_BATTERY_LOW,
+    CHECK_COMM_LOST,
+    CHECK_LINK_WEAK,
+    CHECK_NO_TEMP_MOVE,
+    CHECK_NOT_AUTHORIZED,
+    SEVERITY_ERROR,
+    TempTrendSample,
+    active_demand_direction,
+    evaluate_health,
+    evaluate_zone_health,
+    track_temp_trend,
+    zigbee_inventory,
+)
+
+NOW = datetime(2026, 12, 6, 12, 0, tzinfo=UTC)
+LATE = NOW + timedelta(minutes=120)
+THRESHOLDS = {
+    "stall_after_s": 5400,
+    "min_delta_c": 0.3,
+    "min_gap_c": 1.0,
+    "weak_lqi_percent": 25,
+}
+
+
+def healthy(**overrides):
+    state = {
+        "Com_Th": True,
+        "Battery": "Good",
+        "Battery_low": False,
+        "LQI_percent": 60,
+        "Authorized": True,
+        "Water_Auth": True,
+        "Operating_Auth": True,
+        "Demand": False,
+        "Window": "Close",
+        "Mode": 1,
+        "Tmp": 20.0,
+        "Stp_Comf": 21.0,
+    }
+    state.update(overrides)
+    return state
+
+
+def findings_for(state, sample=None, now=NOW, cooling_active=False):
+    return evaluate_zone_health(
+        "chambre",
+        "Chambre",
+        state,
+        sample,
+        now=now,
+        cooling_active=cooling_active,
+        **THRESHOLDS,
+    )
+
+
+def checks(state, sample=None, now=NOW, cooling_active=False):
+    return {f.check for f in findings_for(state, sample, now, cooling_active)}
+
+
+def test_healthy_zone_has_no_findings():
+    assert checks(healthy()) == set()
+
+
+def test_comm_lost_is_an_error_and_hides_authorization():
+    findings = findings_for(healthy(Com_Th=False, Authorized=False))
+    assert [f.check for f in findings] == [CHECK_COMM_LOST]
+    assert findings[0].severity == SEVERITY_ERROR
+    assert findings[0].translation_key == "zone_comm_lost"
+    assert findings[0].placeholders["zone"] == "Chambre"
+
+
+def test_not_authorized_while_comm_is_alive():
+    assert checks(healthy(Authorized=False)) == {CHECK_NOT_AUTHORIZED}
+
+
+def test_battery_trips_on_the_flag_and_on_known_bad_labels_only():
+    assert checks(healthy(Battery_low=True)) == {CHECK_BATTERY_LOW}
+    assert checks(healthy(Battery="Low")) == {CHECK_BATTERY_LOW}
+    assert checks(healthy(Battery="OK")) == set()
+    # An unknown label must not become a standing warning.
+    assert checks(healthy(Battery="Niveau 3")) == set()
+    assert checks(healthy(Battery=None)) == set()
+
+
+def test_weak_link_uses_percent_threshold():
+    assert checks(healthy(LQI_percent=20)) == {CHECK_LINK_WEAK}
+    assert checks(healthy(LQI_percent=25)) == set()
+    assert checks(healthy(LQI_percent=None)) == set()
+
+
+def test_active_demand_direction_follows_the_installation_axis():
+    calling = healthy(Demand=True, Tmp=18.0)
+    assert active_demand_direction(calling, cooling_active=False) == "heat"
+    assert active_demand_direction(calling, cooling_active=True) == "cool"
+
+
+def test_active_demand_direction_ignores_blocked_zones():
+    def direction(**overrides):
+        return active_demand_direction(healthy(**overrides), cooling_active=False)
+
+    assert direction(Demand=True) == "heat"
+    assert direction(Demand=False) is None
+    assert direction(Demand=True, Mode=0) is None
+    assert direction(Demand=True, Window="Open") is None
+    assert direction(Demand=True, Window=True) is None
+    assert direction(Demand=True, Water_Auth=False) is None
+    assert direction(Demand=True, Operating_Auth=False) is None
+    assert direction(Demand=True, Authorized=False) is None
+    assert direction(Demand=True, Com_Th=False) is None
+
+
+def test_trend_sample_restarts_when_demand_stops_or_the_axis_flips():
+    calling = healthy(Demand=True, Tmp=18.0)
+    first = track_temp_trend(calling, None, now=NOW, cooling_active=False)
+    assert first == TempTrendSample("heat", NOW, 18.0)
+
+    later = NOW + timedelta(minutes=30)
+    assert track_temp_trend(calling, first, now=later, cooling_active=False) is first
+    assert track_temp_trend(healthy(Demand=False), first, now=later, cooling_active=False) is None
+
+    flipped = healthy(Demand=True, Tmp=24.0)
+    assert track_temp_trend(flipped, first, now=later, cooling_active=True) == TempTrendSample(
+        "cool", later, 24.0
+    )
+
+
+def test_stall_reported_only_past_the_window_and_without_a_rise():
+    sample = TempTrendSample("heat", NOW, 18.0)
+    calling = healthy(Demand=True, Tmp=18.1)
+
+    assert checks(calling, sample, now=NOW + timedelta(minutes=60)) == set()
+
+    findings = findings_for(calling, sample, now=LATE)
+    assert [f.check for f in findings] == [CHECK_NO_TEMP_MOVE]
+    assert findings[0].placeholders == {
+        "zone": "Chambre",
+        "minutes": "120",
+        "setpoint": "21.0",
+        "start_temp": "18.0",
+        "temp": "18.1",
+    }
+
+    # A real rise clears it.
+    assert checks(healthy(Demand=True, Tmp=18.4), sample, now=LATE) == set()
+
+
+def test_no_stall_without_a_real_gap_left_to_the_setpoint():
+    sample = TempTrendSample("heat", NOW, 20.7)
+    # Hovering just under setpoint, and sitting above it, are both fine.
+    assert checks(healthy(Demand=True, Tmp=20.7, Stp_Comf=21.0), sample, now=LATE) == set()
+    assert checks(healthy(Demand=True, Tmp=23.0, Stp_Comf=21.0), sample, now=LATE) == set()
+
+
+def test_cooling_stall_counts_the_drop():
+    sample = TempTrendSample("cool", NOW, 26.0)
+    cooling = {"Mode": 1, "Stp_Comf": 22.0, "Demand": True}
+    assert checks(healthy(Tmp=25.9, **cooling), sample, now=LATE, cooling_active=True) == {
+        CHECK_NO_TEMP_MOVE
+    }
+    assert checks(healthy(Tmp=25.5, **cooling), sample, now=LATE, cooling_active=True) == set()
+    # Already below its cooling setpoint: nothing left to prove.
+    assert checks(healthy(Tmp=21.5, **cooling), sample, now=LATE, cooling_active=True) == set()
+
+
+def test_evaluate_health_names_zones_and_returns_samples():
+    findings, samples = evaluate_health(
+        {
+            "sejour": healthy(Demand=True, Tmp=18.0),
+            "chambre": healthy(Com_Th=False),
+            "vide": {},
+        },
+        {"sejour": {"name": "Séjour"}},
+        {},
+        now=NOW,
+        cooling_active=False,
+        **THRESHOLDS,
+    )
+    assert [(f.zone_key, f.check) for f in findings] == [("chambre", CHECK_COMM_LOST)]
+    assert samples == {"sejour": TempTrendSample("heat", NOW, 18.0)}
+
+
+def test_zigbee_inventory_spots_the_repeater():
+    payload = [
+        {"deviceId": "0x01", "deviceInfo": {"type": "Coordinator", "network_address": 0}},
+        {
+            "deviceId": "0x02",
+            "deviceInfo": {
+                "type": "EndDevice",
+                "network_address": 41189,
+                "definition": {"model": "THERMOSTAT", "vendor": "Eurevia"},
+            },
+        },
+        {
+            "deviceId": "0x03",
+            "deviceInfo": {
+                "type": "Router",
+                "network_address": 31037,
+                "definition": {"model": "ZGA002", "vendor": "Aeotec"},
+            },
+        },
+    ]
+    inventory = zigbee_inventory(payload)
+    assert inventory["device_count"] == 3
+    assert inventory["router_count"] == 1
+    assert inventory["has_repeater"] is True
+    assert inventory["devices"][2]["model"] == "ZGA002"
+    # IEEE addresses must stay out: diagnostics get pasted into issues.
+    assert all("ieee" not in device for device in inventory["devices"])
+
+    assert zigbee_inventory(None) == {
+        "device_count": 0,
+        "router_count": 0,
+        "has_repeater": False,
+        "devices": [],
+    }

@@ -28,12 +28,32 @@ SIGNAL_ZONE_STATE_UPDATED = f"{DOMAIN}_zone_state_updated"
 SIGNAL_HVAC_DEVICE_STATE_UPDATED = f"{DOMAIN}_hvac_device_state_updated"
 SIGNAL_DISCOVERY_UPDATED = f"{DOMAIN}_discovery_updated"
 SIGNAL_MQTT_CONNECTION_CHANGED = f"{DOMAIN}_mqtt_connection_changed"
+SIGNAL_HUB_LOG_UPDATED = f"{DOMAIN}_hub_log_updated"
+SIGNAL_ZIGBEE_MESH_UPDATED = f"{DOMAIN}_zigbee_mesh_updated"
 
 MQTT_DISCONNECTED_REPAIR_DELAY_S = 600
 MQTT_STALE_THRESHOLD_S = 900
 MQTT_STALE_CHECK_INTERVAL_S = 300
 
+# Hydronic zones move slowly: give the loop a long window before calling a stall.
+HEALTH_STALL_AFTER_S = 5400
+HEALTH_STALL_MIN_DELTA_C = 0.3
+HEALTH_STALL_MIN_GAP_C = 1.0
+HEALTH_WEAK_LQI_PERCENT = 25
+
 TELEMETRY_GITHUB_REPO = "cyrilcolinet/eurevia-regate-rsmart-integration-hass"
+
+
+# The reGATE runs its own zigbee2mqtt on the default base topic, outside the
+# configurable prefix. Only a network-map scan carries the routing tables.
+# shortcut: base topic hardcoded, make it an option if a hub ever renames it.
+Z2M_NETWORKMAP_REQUEST_TOPIC = "zigbee2mqtt/bridge/request/networkmap"
+Z2M_NETWORKMAP_RESPONSE_TOPIC = "zigbee2mqtt/bridge/response/networkmap"
+Z2M_NETWORKMAP_REQUEST_PAYLOAD = '{"type":"raw","routes":true}'
+
+
+def topic_hub_log(prefix: str) -> str:
+    return f"{prefix}/logs"
 
 
 def topic_zones(prefix: str) -> str:
