@@ -293,6 +293,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
             serial_number=store.hub_serial,
             model_id=store.hub_model_id,
         )
+        # An install that predates the device split has these three on its
+        # `Bloc CVC` entry. Omitting them from a `DeviceInfo` does not clear a
+        # value already in the registry, so they have to be nulled by hand or
+        # the terminal keeps claiming the hub's firmware for ever.
+        terminal = registry.async_get_device(identifiers={(DOMAIN, f"bloc_cvc_{entry.entry_id}")})
+        if terminal is not None and (
+            terminal.sw_version or terminal.serial_number or terminal.model_id
+        ):
+            registry.async_update_device(
+                terminal.id,
+                sw_version=None,
+                serial_number=None,
+                model_id=None,
+            )
 
     quiet_topics = diagnostic_topics(prefix)
 

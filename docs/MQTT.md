@@ -117,6 +117,13 @@ subscription `{prefix}/zigbee/devices/+` also matches the hub's own `scan`,
 `whitelist` and `info` children of that namespace, so the final segment is
 validated as an IEEE before anything is stored.
 
+**It is sparse.** Two captures totalling about sixteen minutes produced one
+message on a thermostat's topic, and that one was the retained replay on
+subscribe. So the supply voltage and `last_seen` refresh only when the
+thermostat reports, and a healthy thermostat's `last_seen` can read well over
+an hour old. Read it as a clock that should keep advancing, not as an age with
+a threshold.
+
 Three things live only here. The zone payload's `Version` is null and
 `{prefix}/info` carries the hub's firmware, so a thermostat's version was not
 readable at all.
@@ -125,7 +132,7 @@ readable at all.
 |-----|---------|-------|
 | `eurevia_sw_version`, `eurevia_sw_date` | the zone device's `sw_version` | `"4.9.0 (22/01/26)"` — one registry field, not two static sensors |
 | `eurevia_voltage` | supply voltage sensor | reads 5.74 V: the reSENS is **mains-powered**, and the zone's `Battery: "Good"` is nominal rather than a measurement |
-| `last_seen` | last-seen sensor | epoch **milliseconds**; read as seconds it lands in 1970 |
+| `last_seen` | last-seen sensor | epoch **milliseconds**; read as seconds it lands in 1970. Advances only when the thermostat reports, which is also when this topic republishes — see the note below |
 
 Read by nothing, and why:
 
@@ -136,7 +143,7 @@ Read by nothing, and why:
 | `linkquality` | the raw 0–255 behind the zone's `LQI_percent` |
 | `eurevia_product_sn` | reads `0` on both captured thermostats, so it is not a serial and does not become `DeviceInfo.serial_number` |
 | `eurevia_cfg_heading_text` | the room name the installer typed into the thermostat |
-| `eurevia_cfg_*`, `eurevia_allow_manual`, `eurevia_occupancy_req_state`, `eurevia_setpoint_*`, `eurevia_segment_*` | writable, and writing them is not settled — see the note on `/set` below |
+| `eurevia_cfg_*`, `eurevia_allow_manual`, `eurevia_occupancy_req_state`, `eurevia_setpoint_*`, `eurevia_segment_*` | declared writable, but see [the `/set` caveat](#the-set-caveat) |
 
 `store.zigbee_device_state` is kept out of the diagnostics export for the same
 reason as the outdoor payload: it holds a room name, and the IEEEs are dict
@@ -145,14 +152,37 @@ keys, which `async_redact_data` does not touch.
 ## Other namespaces on the broker
 
 Swept off a live hub (retained messages, 2026-12-06, firmware as published on
-`{prefix}/info`). The integration reads none of these yet. **Keys only — no
-values are reproduced here**, because several carry install-identifying data.
+`{prefix}/info`). Several of these are now read — the sections above say which.
+**Keys only — no values are reproduced here**, because several carry
+install-identifying data.
 
 ### `{prefix}/zigbee/devices/{ieee}` — the hub's Zigbee passthrough
 
 The reGATE mirrors its internal zigbee2mqtt under its own prefix, one topic per
-device, and accepts writes. This is the door the hub's own tablet uses; it
-publishes to this topic *and* to `zigbee2mqtt/{ieee}/set` on every action.
+device, with a `/set` child.
+
+<a id="the-set-caveat"></a>
+#### The `/set` caveat
+
+**What is established:** on every captured action the command appears on
+`{prefix}/zigbee/devices/{ieee}/set` *and* on `zigbee2mqtt/{ieee}/set` within
+the same second, and the thermostat acts on it.
+
+**What is not:** which of the two the firmware reads. One publisher writing
+both fits the capture exactly as well as the hub forwarding one to the other.
+The reboot and calibrate buttons publish only to the `{prefix}/…` topic, so if
+the hub is merely echoing, they are silent no-ops. Settling it needs a write to
+a live thermostat with a subscriber on the zigbee2mqtt topic — the
+value-preserving `{"eurevia_tmp_offset": 0}` is the safe probe.
+
+The two topics are **not** instantaneous mirrors: a retained-flag sweep found
+them holding *different* retained payloads for the same device. That rules out
+a plain echo but says nothing about direction.
+
+Both `/set` topics carry **retained** messages — one held
+`{"eurevia_calib_but": true}` with `r=1` hours after the fact. Whether
+zigbee2mqtt 1.31.2 replays a retained `/set` on reconnect is unverified; the
+integration publishes without the retain flag, and should keep doing so.
 
 | Topic | Direction | Contents |
 |-------|-----------|----------|
