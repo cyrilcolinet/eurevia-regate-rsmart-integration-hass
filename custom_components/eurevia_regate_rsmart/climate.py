@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.climate import ClimateEntity, ClimateEntityFeature
-from homeassistant.components.climate.const import HVACMode
+from homeassistant.components.climate.const import HVACAction, HVACMode
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE
 from homeassistant.core import HomeAssistant, callback
@@ -14,7 +14,11 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 
 from .const import DOMAIN, SIGNAL_ZONE_STATE_UPDATED, SIGNAL_ZONES_UPDATED
-from .domain.hvac_mode import aggregate_zone_hvac_action
+from .domain.hvac_mode import (
+    aggregate_zone_hvac_action,
+    aggregate_zone_hvac_activity,
+    resolve_zone_hvac_activity,
+)
 from .domain.setpoints import (
     MODE_COMFORT,
     MODE_ECO,
@@ -36,6 +40,13 @@ from .entity import (
 from .lib import as_float, as_int
 from .platforms import setup_dynamic_entities, zone_keys_from_store
 from .store import get_store
+
+HVAC_ACTIVITY_TO_ACTION = {
+    "heating": HVACAction.HEATING,
+    "cooling": HVACAction.COOLING,
+    "idle": HVACAction.IDLE,
+    "off": HVACAction.OFF,
+}
 
 PRESET_COMFORT = "comfort"
 PRESET_ECO = "eco"
@@ -210,6 +221,13 @@ class EureviaRegateZoneClimate(EureviaZoneEntity, ClimateEntity):
         ]
 
     @property
+    def hvac_action(self) -> HVACAction:
+        """Heating / idle, so the card separates a served zone from a quiet one."""
+        return HVAC_ACTIVITY_TO_ACTION[
+            resolve_zone_hvac_activity(self._zone_state, cooling_active=self._store.cooling_active)
+        ]
+
+    @property
     def preset_mode(self) -> str | None:
         mode = as_int(self._zone_state.get("Mode"))
         return MODE_TO_PRESET.get(mode) if mode is not None else None
@@ -318,6 +336,14 @@ class EureviaRegateGlobalClimate(EureviaRegateEntity, ClimateEntity):
     def hvac_mode(self) -> HVACMode:
         return HVAC_ACTION_TO_MODE[
             aggregate_zone_hvac_action(
+                self._zone_states(), cooling_active=self._store.cooling_active
+            )
+        ]
+
+    @property
+    def hvac_action(self) -> HVACAction:
+        return HVAC_ACTIVITY_TO_ACTION[
+            aggregate_zone_hvac_activity(
                 self._zone_states(), cooling_active=self._store.cooling_active
             )
         ]
