@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.7.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.6.0...v1.7.0) (2026-12-06)
+
+
+### Features
+
+* **climate:** report whether a zone is being heated ([0764106](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/076410660bd089c43e38155d67dce4b3d1788422))
+
+
+### Bug Fixes
+
+* **fan:** treat a zero purifier slider as off ([be21431](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/be21431f1eaea3a173be4eacd526eaa6e69bbe4e))
+* **number:** give the temperature offset its own range ([73896bd](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/73896bd631463aa13402c5a5196662c1e8c2c863))
+* **number:** read scheduler Day and Night from their hour ([1eb85f4](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/1eb85f4fd155aefea1d4122ea31ac3b7108f9207))
+* **number:** widen the scheduler water setpoint range ([acb32c7](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/acb32c77dffe4b5d233d6926b09715fdceaee0cd))
+* **repairs:** round the stall thresholds to 3 decimals ([aa58851](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/aa588516b93a934b66da555904aa80134518b691))
+* **repairs:** run the stall clock only when a gap remains ([8d03dd9](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/8d03dd9cd2fde27753b4cc730336d13716f617e7))
+* **sensor:** publish window and detection delays in ms ([c5d3f16](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/c5d3f16ba44f75e6214061676e1601b48b6e9ad3))
+* **sensor:** read terminal enum fields as text ([53c10a4](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/53c10a4c62230905ce6c9693a96cba3f757a8b51))
+* **sensor:** render operating authorization as a boolean ([e676e46](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/e676e46f46be255d362d98d90694129e01dcf1de))
+
 ## [1.6.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.5.2...v1.6.0) (2026-12-06)
 
 
