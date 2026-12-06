@@ -22,7 +22,7 @@ Technical reference for the reGATE local MQTT API used by this integration.
 | `{prefix}/hvac/devices/{id}/set` | Publish | Commands (mode, setpoint, boost, purifier) |
 | `{prefix}/info` | Subscribe | Hub firmware, serial and model |
 | `{prefix}/hvac` | Subscribe | System-wide HVAC flags (`Seasons`, `Global_Alarm`) |
-| `{prefix}/global/health` | Subscribe | Hub vitals: uptime, load, RAM, storage, restart counters |
+| `{prefix}/global/health` | Subscribe | All 38 hub vitals ([below](#prefixglobalhealth--the-38-vitals)) |
 | `{prefix}/logs` | Subscribe | Tail of the hub's syslog (`{prefix}/logs/config` sets the line count) |
 | `zigbee2mqtt/bridge/request/networkmap` | Publish | Asks the hub's own zigbee2mqtt for the routing tables |
 | `zigbee2mqtt/bridge/response/networkmap` | Subscribe | The mesh answer (nodes, links, LQI) |
@@ -30,6 +30,36 @@ Technical reference for the reGATE local MQTT API used by this integration.
 The `zigbee2mqtt/…` pair is the hub's internal zigbee2mqtt and sits outside the configurable prefix.
 
 Payloads are JSON objects, except `{prefix}/logs`, which is raw syslog text. HVAC state topics use a numeric or string device id as the final segment.
+
+### `{prefix}/global/health` — the 38 vitals
+
+Published about every 12 s. Every key is read; the keys carry spaces, and the
+two disk keys carry a `%` sign in the value. Captured whole into
+[`tests/fixtures/hub_health.json`](../tests/fixtures/hub_health.json), which is
+what the coverage test measures against.
+
+| Keys | Shape | Notes |
+|------|-------|-------|
+| `uptime` | `"H:MM"` | read as minutes; any other shape stays unknown |
+| `loadavg`, `loadavg5`, `loadavg15` | float | 1 / 5 / 15-minute averages |
+| `loadavg min`, `loadavg max` | float | since boot |
+| `cpu temp`, `cpu temp min`, `cpu temp max` | int | °C |
+| `ram usage`, `ram usage min`, `ram usage max` | int | the hub labels these `kB`, as `/proc` does |
+| `<service> ram`, `<service> ram max` | int | one pair each for `node-red`, `zigbee2mqtt`, `mosquitto`, `mariadb`, `eurevia_user` |
+| `/apps usage`, `/opt/node-red usage` (+ `min`, `max`) | `"NN%"` | two filesystems |
+| `<service> reboots` | int | restarts the hub performed: `mosquitto`, `node-red`, `zigbee2mqtt`, `mariadb` |
+| `loadavg restart <service>` | int | restarts triggered by sustained load, not by a crash — `zigbee2mqtt`, `node-red`, `eurevia_user` |
+| `loadavg reboot system` | int | the hub rebooting itself for the same reason |
+| `hard reboot` | int | power-cycle count |
+| `last incident` | text | `"none"` when clear |
+
+`loadavg restart …` and `… reboots` are **counters**, not thresholds. All of
+them reading `0` while `hard reboot` reads a non-zero number means the hub has
+not been restarting its own services — so thermostats going quiet together is
+radio-side, not a zigbee2mqtt restart.
+
+The since-boot extremes (`… min` / `… max`) ship disabled: 38 rows on one page
+buries the handful anyone reads. Enable them per entity in Home Assistant.
 
 ## Other namespaces on the broker
 
