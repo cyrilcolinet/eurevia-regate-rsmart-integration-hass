@@ -31,6 +31,7 @@ MQTT_STALE_CHECK_INTERVAL_S = 300
 # Hydronic zones move slowly: give the loop a long window before calling a stall.
 HEALTH_STALL_AFTER_S = 5400
 HEALTH_STALL_MIN_DELTA_C = 0.3
+HEALTH_STALL_MIN_GAP_C = 1.0
 HEALTH_WEAK_LQI_PERCENT = 25
 
 TELEMETRY_GITHUB_REPO = "cyrilcolinet/eurevia-regate-rsmart-integration-hass"

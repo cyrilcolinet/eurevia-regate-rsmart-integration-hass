@@ -22,6 +22,7 @@ from eurevia_regate_rsmart.domain.thermostat_health import (
 NOW = datetime(2026, 12, 6, 12, 0, tzinfo=UTC)
 STALL_AFTER_S = 5400
 MIN_DELTA_C = 0.3
+MIN_GAP_C = 1.0
 WEAK_LQI = 25
 
 
@@ -53,6 +54,7 @@ def checks(state, sample=None, now=NOW):
         now=now,
         stall_after_s=STALL_AFTER_S,
         min_delta_c=MIN_DELTA_C,
+        min_gap_c=MIN_GAP_C,
         weak_lqi_percent=WEAK_LQI,
     )
     return {finding.check for finding in findings}
@@ -71,6 +73,7 @@ def test_comm_lost_is_an_error_and_hides_authorization():
         now=NOW,
         stall_after_s=STALL_AFTER_S,
         min_delta_c=MIN_DELTA_C,
+        min_gap_c=MIN_GAP_C,
         weak_lqi_percent=WEAK_LQI,
     )
     assert [finding.check for finding in findings] == [CHECK_COMM_LOST]
@@ -83,9 +86,13 @@ def test_not_authorized_while_comm_is_alive():
     assert checks(healthy(Authorized=False)) == {CHECK_NOT_AUTHORIZED}
 
 
-def test_battery_flag_and_label_both_trip():
+def test_battery_trips_on_the_flag_and_on_known_bad_labels_only():
     assert checks(healthy(Battery_low=True)) == {CHECK_BATTERY_LOW}
     assert checks(healthy(Battery="Low")) == {CHECK_BATTERY_LOW}
+    assert checks(healthy(Battery="OK")) == set()
+    # An unknown label must not become a standing warning.
+    assert checks(healthy(Battery="Niveau 3")) == set()
+    assert checks(healthy(Battery=None)) == set()
 
 
 def test_weak_link_uses_percent_threshold():
@@ -100,6 +107,7 @@ def test_active_demand_direction_ignores_blocked_zones():
     assert active_demand_direction(healthy(Demand=False)) is None
     assert active_demand_direction(healthy(Demand=True, Mode=0)) is None
     assert active_demand_direction(healthy(Demand=True, Window="Open")) is None
+    assert active_demand_direction(healthy(Demand=True, Window=True)) is None
     assert active_demand_direction(healthy(Demand=True, Water_Auth=False)) is None
     assert active_demand_direction(healthy(Demand=True, Com_Th=False)) is None
 
@@ -132,18 +140,25 @@ def test_stall_reported_only_past_the_window_and_without_a_rise():
         now=late,
         stall_after_s=STALL_AFTER_S,
         min_delta_c=MIN_DELTA_C,
+        min_gap_c=MIN_GAP_C,
         weak_lqi_percent=WEAK_LQI,
     )
     assert [finding.check for finding in findings] == [CHECK_NO_TEMP_MOVE]
     assert findings[0].placeholders == {
         "zone": "Chambre",
         "minutes": "120",
-        "action": "heat",
+        "setpoint": "21.0",
         "start_temp": "18.0",
         "temp": "18.1",
     }
 
     assert checks(healthy(Demand=True, Tmp=18.4), sample, now=late) == set()
+
+
+def test_no_stall_when_the_zone_already_sits_at_its_setpoint():
+    sample = TempTrendSample("heat", NOW, 20.7)
+    late = NOW + timedelta(minutes=120)
+    assert checks(healthy(Demand=True, Tmp=20.7, Stp_Comf=21.0), sample, now=late) == set()
 
 
 def test_cooling_stall_counts_the_drop():
@@ -167,6 +182,7 @@ def test_evaluate_health_names_zones_and_returns_samples():
         now=NOW,
         stall_after_s=STALL_AFTER_S,
         min_delta_c=MIN_DELTA_C,
+        min_gap_c=MIN_GAP_C,
         weak_lqi_percent=WEAK_LQI,
     )
     assert [(f.zone_key, f.check) for f in findings] == [("chambre", CHECK_COMM_LOST)]

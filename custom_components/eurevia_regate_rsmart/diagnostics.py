@@ -16,6 +16,7 @@ from .const import (
     CONF_TELEMETRY,
     HEALTH_STALL_AFTER_S,
     HEALTH_STALL_MIN_DELTA_C,
+    HEALTH_STALL_MIN_GAP_C,
     HEALTH_WEAK_LQI_PERCENT,
 )
 from .domain.capabilities import HvacDeviceProfile
@@ -90,6 +91,7 @@ async def async_get_config_entry_diagnostics(
             now=datetime.now(UTC),
             stall_after_s=HEALTH_STALL_AFTER_S,
             min_delta_c=HEALTH_STALL_MIN_DELTA_C,
+            min_gap_c=HEALTH_STALL_MIN_GAP_C,
             weak_lqi_percent=HEALTH_WEAK_LQI_PERCENT,
         )[0]
         if store

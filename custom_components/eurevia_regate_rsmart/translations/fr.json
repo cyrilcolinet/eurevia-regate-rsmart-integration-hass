@@ -56,11 +56,11 @@
     },
     "zone_comm_lost": {
       "title": "{zone} : thermostat hors ligne",
-      "description": "Le reGATE ne reçoit plus de réponse du thermostat **{zone}** et a basculé la zone en mode dégradé (le journal du hub indique *Perte de communication, mode dégradé actif*). La zone conserve la dernière consigne connue et ignore les programmations. Vérifiez les piles du thermostat, puis son lien Zigbee : un thermostat qui décroche souvent est trop loin du hub ou de son répéteur."
+      "description": "Le reGATE ne reçoit aucune réponse du thermostat **{zone}** et signale la zone en mode dégradé (son journal : *Perte de communication, mode dégradé actif*). Vérifiez d'abord les piles du thermostat, puis son lien Zigbee : un thermostat qui décroche souvent est trop loin du hub ou du répéteur dont il dépend."
     },
     "zone_not_authorized": {
       "title": "{zone} : zone non autorisée",
-      "description": "Le thermostat **{zone}** répond mais le reGATE lui refuse l'autorisation de fonctionnement : la zone ne chauffera ni ne refroidira, quelle que soit la consigne. C'est en général un verrouillage central, une restriction installateur ou un circuit d'eau coupé."
+      "description": "Le thermostat **{zone}** répond, mais le reGATE signale la zone comme non autorisée à fonctionner : elle ne chauffera ni ne refroidira, quelle que soit la consigne. Vérifiez l'autorisation de la zone dans l'application rSMART."
     },
     "zone_battery_low": {
       "title": "{zone} : pile du thermostat faible",
@@ -68,11 +68,11 @@
     },
     "zone_link_weak": {
       "title": "{zone} : lien Zigbee faible",
-      "description": "Le thermostat **{zone}** n'a que **{lqi} %** de qualité de lien avec le reGATE. Attendez-vous à des décrochages et à des changements de consigne lents. Rapprochez le thermostat, ou ajoutez un répéteur Zigbee sur secteur entre lui et le hub."
+      "description": "Le thermostat **{zone}** ne signale que **{lqi} %** de qualité de liaison. Attendez-vous à des décrochages et à des changements de consigne lents. Le hub remonte la qualité de tout le chemin : le maillon faible peut être la liaison du répéteur vers le reGATE plutôt que celle du thermostat."
     },
     "zone_no_temp_move": {
       "title": "{zone} : la température ne bouge pas",
-      "description": "La zone **{zone}** demande **{action}** depuis {minutes} minutes et sa température est passée de {start_temp} °C à {temp} °C. La demande n'arrive pas au terminal : vérifiez la température d'eau, la vanne de la zone, et que la production tourne."
+      "description": "La zone **{zone}** appelle depuis {minutes} minutes avec une consigne de {setpoint} °C, et sa température est passée de {start_temp} °C à {temp} °C. Vérifiez la température d'eau du terminal, la vanne de la zone, et que la production tourne."
     }
   },
   "exceptions": {

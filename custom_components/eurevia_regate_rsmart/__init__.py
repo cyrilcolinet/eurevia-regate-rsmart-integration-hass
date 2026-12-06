@@ -22,6 +22,7 @@ from .const import (
     DOMAIN,
     HEALTH_STALL_AFTER_S,
     HEALTH_STALL_MIN_DELTA_C,
+    HEALTH_STALL_MIN_GAP_C,
     HEALTH_WEAK_LQI_PERCENT,
     LOGGER,
     MQTT_DISCONNECTED_REPAIR_DELAY_S,
@@ -160,6 +161,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
             now=now,
             stall_after_s=HEALTH_STALL_AFTER_S,
             min_delta_c=HEALTH_STALL_MIN_DELTA_C,
+            min_gap_c=HEALTH_STALL_MIN_GAP_C,
             weak_lqi_percent=HEALTH_WEAK_LQI_PERCENT,
         )
         async_sync_health_issues(hass, entry, findings)
