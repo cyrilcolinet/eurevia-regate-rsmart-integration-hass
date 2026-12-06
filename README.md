@@ -57,7 +57,7 @@ The [Eurevia reGATE](https://www.eurevia.com/rsmart/) hub (rSMART ecosystem) exp
 - **Air purifier** on the hydraulic terminal — auto / mini / moyen / maxi presets (`fan`)
 - **Terminal (Bloc CVC)** — water/air temperature, fan speed, valve command, PID config, … (`sensor`)
 - **Per zone** — humidity, battery, LQI, comms, firmware version, … (`sensor`)
-- **MQTT connectivity** diagnostic sensor on Bloc CVC (`sensor`)
+- **MQTT connectivity** diagnostic sensor on reGATE Hub (`sensor`)
 - **Hub log** — the reGATE's own error tally (`sensor`), where the brief thermostat drops are recorded
 - **Zigbee mesh** — repeater count, and each thermostat's parent repeater and link quality (`sensor`), refreshed by a scan button (`button`)
 - **Hub vitals** — uptime, CPU temperature, load, RAM, storage, and the counters of the reboots the hub performs on itself (`sensor`), to rule a service restart in or out when several thermostats go quiet together
