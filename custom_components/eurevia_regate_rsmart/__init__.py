@@ -41,6 +41,7 @@ from .const import (
     SIGNAL_HVAC_DEVICE_STATE_UPDATED,
     SIGNAL_MQTT_CONNECTION_CHANGED,
     SIGNAL_OUTDOOR_UPDATED,
+    SIGNAL_ZIGBEE_DEVICE_UPDATED,
     SIGNAL_ZIGBEE_MESH_UPDATED,
     SIGNAL_ZONE_STATE_UPDATED,
     SIGNAL_ZONES_UPDATED,
@@ -48,6 +49,7 @@ from .const import (
     diagnostic_topics,
     parse_hub_info,
     parse_hvac_device_id,
+    parse_zigbee_device_ieee,
     topic_embedded_device,
     topic_global_health,
     topic_hub_log,
@@ -55,6 +57,7 @@ from .const import (
     topic_hvac_root,
     topic_info,
     topic_outdoor,
+    topic_zigbee_device_states,
     topic_zigbee_devices,
     topic_zones,
 )
@@ -352,6 +355,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
                 async_dispatcher_send(hass, f"{SIGNAL_OUTDOOR_UPDATED}_{entry.entry_id}")
             return
 
+        zigbee_ieee = parse_zigbee_device_ieee(topic, prefix)
+        if zigbee_ieee is not None:
+            try:
+                data = json.loads(text)
+            except json.JSONDecodeError:
+                _LOGGER.debug("Invalid JSON on topic=%s", topic)
+                return
+            if isinstance(data, dict):
+                store.zigbee_device_state[zigbee_ieee] = data
+                async_dispatcher_send(
+                    hass, f"{SIGNAL_ZIGBEE_DEVICE_UPDATED}_{entry.entry_id}", zigbee_ieee
+                )
+            return
+
         if topic == topic_hvac_root(prefix):
             try:
                 data = json.loads(text)
@@ -498,6 +515,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
         await client.subscribe(Z2M_NETWORKMAP_RESPONSE_TOPIC)
         await client.subscribe(topic_zones(prefix))
         await client.subscribe(topic_zigbee_devices(prefix))
+        await client.subscribe(topic_zigbee_device_states(prefix))
         await client.subscribe(topic_hvac_devices(prefix))
     except Exception:
         _LOGGER.exception("MQTT startup failed")

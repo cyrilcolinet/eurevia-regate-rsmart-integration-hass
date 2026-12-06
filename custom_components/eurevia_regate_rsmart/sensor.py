@@ -20,6 +20,7 @@ from .const import (
     SIGNAL_HVAC_DEVICE_STATE_UPDATED,
     SIGNAL_MQTT_CONNECTION_CHANGED,
     SIGNAL_OUTDOOR_UPDATED,
+    SIGNAL_ZIGBEE_DEVICE_UPDATED,
     SIGNAL_ZIGBEE_MESH_UPDATED,
     SIGNAL_ZONES_UPDATED,
 )
@@ -34,6 +35,8 @@ from .domain.field_registry import FieldSensorSpec
 from .domain.hub_health import hub_health_specs
 from .domain.hub_log import parse_hub_log, summarize_hub_log
 from .domain.outdoor import outdoor_specs
+from .domain.thermostat_commands import thermostat_ieee
+from .domain.thermostat_device import thermostat_device_specs
 from .domain.zigbee_mesh import zone_mesh_links
 from .entity import (
     EureviaRegateEntity,
@@ -231,6 +234,68 @@ class EureviaRegateOutdoorSensor(EureviaRegateEntity, SensorEntity):
         if self._outdoor_unsub:
             self._outdoor_unsub()
             self._outdoor_unsub = None
+        await super().async_will_remove_from_hass()
+
+
+class EureviaRegateThermostatDeviceSensor(EureviaZoneEntity, SensorEntity):
+    """One reading the zone's reSENS makes about itself.
+
+    Addressed by the thermostat's IEEE, not by the zone: the zone payload says
+    nothing about the radio. A zone with no radio gets none of these.
+    """
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        entry_id: str,
+        zone_key: str,
+        spec: FieldSensorSpec,
+    ) -> None:
+        super().__init__(hass, entry, entry_id, zone_key)
+        self._spec = spec
+        self._device_unsub = None
+        self._attr_unique_id = f"{DOMAIN}_{entry.entry_id}_{zone_key}_{spec.suffix}"
+        self._attr_translation_key = spec.translation_key
+        self._attr_device_class = spec.device_class
+        self._attr_native_unit_of_measurement = spec.unit
+        self._attr_state_class = spec.state_class
+        if spec.entity_category is not None:
+            self._attr_entity_category = spec.entity_category
+
+    @property
+    def device_info(self):
+        return zone_device_info(self._entry, self._zone_key, self._zone_cfg)
+
+    @property
+    def _device_state(self) -> dict:
+        ieee = thermostat_ieee(self._zone_state)
+        if ieee is None:
+            return {}
+        return self._store.zigbee_device_state.get(ieee) or {}
+
+    @property
+    def native_value(self):
+        return self._spec.value_fn(self._device_state)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+
+        @callback
+        def _updated(ieee: str) -> None:
+            if ieee == thermostat_ieee(self._zone_state):
+                self.async_write_ha_state()
+
+        self._device_unsub = async_dispatcher_connect(
+            self.hass,
+            f"{SIGNAL_ZIGBEE_DEVICE_UPDATED}_{self._entry_id}",
+            _updated,
+        )
+
+    async def async_will_remove_from_hass(self) -> None:
+        if self._device_unsub:
+            self._device_unsub()
+            self._device_unsub = None
         await super().async_will_remove_from_hass()
 
 
@@ -442,6 +507,7 @@ async def async_setup_entry(
     added_hub_health = store.added("hub_health_sensor")
     added_embedded = store.added("embedded_sensor")
     added_outdoor = store.added("outdoor_sensor")
+    added_thermostat = store.added("thermostat_device_sensor")
     added_zone = store.added("zone_sensor")
 
     def build_connectivity() -> list[SensorEntity]:
@@ -510,6 +576,23 @@ async def async_setup_entry(
                 added_zone.add(entity_key)
         return entities
 
+    def build_thermostat_device_entities() -> list[SensorEntity]:
+        entities: list[SensorEntity] = []
+        for zone_key in zone_keys_from_store(store):
+            ieee = thermostat_ieee(store.zone_state.get(zone_key) or {})
+            if ieee is None:
+                continue
+            payload = store.zigbee_device_state.get(ieee)
+            for spec in thermostat_device_specs(payload):
+                entity_key = zone_entity_cache_key(zone_key, spec.suffix)
+                if entity_key in added_thermostat:
+                    continue
+                entities.append(
+                    EureviaRegateThermostatDeviceSensor(hass, entry, entry.entry_id, zone_key, spec)
+                )
+                added_thermostat.add(entity_key)
+        return entities
+
     def build_entities() -> list[SensorEntity]:
         return (
             build_connectivity()
@@ -518,6 +601,7 @@ async def async_setup_entry(
             + build_outdoor_entities()
             + build_terminal_entities()
             + build_zone_entities()
+            + build_thermostat_device_entities()
         )
 
     setup_dynamic_entities(
@@ -532,5 +616,6 @@ async def async_setup_entry(
             SIGNAL_HUB_HEALTH_UPDATED,
             SIGNAL_EMBEDDED_UPDATED,
             SIGNAL_OUTDOOR_UPDATED,
+            SIGNAL_ZIGBEE_DEVICE_UPDATED,
         ),
     )
