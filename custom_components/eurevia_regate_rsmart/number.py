@@ -16,7 +16,12 @@ from .const import (
     SIGNAL_ZONES_UPDATED,
 )
 from .domain.entity_discovery import zone_entity_cache_key, zone_number_specs_for_zone
-from .domain.scheduler_registry import SchedulerNumberSpec, scheduler_number_specs_for_keys
+from .domain.scheduler_registry import (
+    SchedulerNumberSpec,
+    read_scheduler_value,
+    scheduler_number_specs_for_keys,
+    scheduler_write_payload,
+)
 from .domain.setpoint_registry import SetpointNumberSpec
 from .domain.system_registry import SystemNumberSpec, system_number_specs_for_keys
 from .entity import (
@@ -191,7 +196,7 @@ class EureviaRegateSchedulerNumber(EureviaRegateEntity, NumberEntity):
 
     @property
     def native_value(self) -> float | None:
-        return as_float(self._scheduler_state.get(self._spec.mqtt_key))
+        return read_scheduler_value(self._scheduler_state, self._spec)
 
     @property
     def native_min_value(self) -> float:
@@ -208,7 +213,7 @@ class EureviaRegateSchedulerNumber(EureviaRegateEntity, NumberEntity):
         await async_publish_hvac_command(
             self._store,
             discovery.scheduler_id,
-            {self._spec.mqtt_key: int(value) if value.is_integer() else float(value)},
+            scheduler_write_payload(self._scheduler_state, self._spec, value),
         )
 
     async def async_added_to_hass(self) -> None:
