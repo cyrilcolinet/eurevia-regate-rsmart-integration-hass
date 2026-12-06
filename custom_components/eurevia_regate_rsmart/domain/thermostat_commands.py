@@ -13,8 +13,11 @@ from typing import Any
 
 from .mapping import normalize_th_id
 
-# The hub addresses a thermostat by its Zigbee IEEE. A zone whose thermostat was
-# never interviewed carries "0", and an empty slot the literal "Th_ID".
+# The hub addresses a thermostat by its Zigbee IEEE, and an empty slot carries
+# the literal "Th_ID". A zone carrying "0" has no radio of its own: it is read
+# from the hub's own embedded sensor, published on `{prefix}/embedded/devices/0`
+# — the `deviceId` the zone's `devices` list names. `Th_Type` says which it is
+# (0 embedded, 1 reSENS); the IEEE is what makes a zone addressable either way.
 _IEEE_RE = re.compile(r"^0x[0-9a-f]{16}$", re.IGNORECASE)
 
 # The converter declares these as enums of a single string ("reset", "calib"),
