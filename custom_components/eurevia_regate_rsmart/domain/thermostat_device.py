@@ -7,8 +7,12 @@ Three things live only here:
   `Version` is null, so a thermostat's version was not readable at all.
 - the supply voltage, which reads 5.74 V — the reSENS is mains-powered. The
   zone's `Battery: "Good"` is nominal, not a measurement.
-- when the thermostat last spoke, which is the question the hub's
-  `Perte de communication (Mode dégradé actif)` log lines raise.
+- when the thermostat last spoke. The topic is change-driven and sparse —
+  across two captures totalling about sixteen minutes it produced one message,
+  and that one was the retained replay — so a healthy thermostat's `last_seen`
+  can legitimately read well over an hour old. What the hub's
+  `Perte de communication (Mode dégradé actif)` lines ask is whether it keeps
+  advancing, not what its absolute age is.
 
 Deliberately not re-exposed: `eurevia_temperature`, `eurevia_humidity`,
 `eurevia_tmp_final` and `eurevia_req_final` duplicate the zone's `Tmp`, `RH`
