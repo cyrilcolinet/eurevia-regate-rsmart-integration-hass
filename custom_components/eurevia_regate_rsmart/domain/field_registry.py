@@ -203,13 +203,13 @@ TERMINAL_FIELD_SPECS: tuple[FieldSensorSpec, ...] = (
         "Operating_Priority",
         "operating_priority",
         "terminal_operating_priority",
-        value_fn=lambda s: as_int(s.get("Operating_Priority")),
+        value_fn=_str_field("Operating_Priority"),
     ),
     FieldSensorSpec(
         "Absence_Detection_Mode",
         "absence_detection_mode",
         "terminal_absence_detection_mode",
-        value_fn=lambda s: as_int(s.get("Absence_Detection_Mode")),
+        value_fn=_str_field("Absence_Detection_Mode"),
     ),
     FieldSensorSpec(
         "Absence_Detection_Timer",
@@ -229,7 +229,7 @@ TERMINAL_FIELD_SPECS: tuple[FieldSensorSpec, ...] = (
         "Window_Open_Mode",
         "window_open_mode",
         "terminal_window_open_mode",
-        value_fn=lambda s: as_int(s.get("Window_Open_Mode")),
+        value_fn=_str_field("Window_Open_Mode"),
     ),
     FieldSensorSpec(
         "Window_Open_Timer",
