@@ -61,6 +61,31 @@ radio-side, not a zigbee2mqtt restart.
 The since-boot extremes (`… min` / `… max`) ship disabled: 38 rows on one page
 buries the handful anyone reads. Enable them per entity in Home Assistant.
 
+### `{prefix}/embedded/devices/0` — the hub's own sensor board
+
+Published about every 6 s, so it is exempt from the liveness stamp: it keeps
+talking while the HVAC subtree goes quiet, which is the state worth reporting.
+Units are the hub's own, from `{prefix}/embedded/devices/0/exposes`.
+
+| Key | `exposes` unit | Sensor |
+|-----|----------------|--------|
+| `tmp` | `0.1*°C` | temperature, divided by 10 |
+| `rh` | `0.1*%` | humidity, divided by 10 |
+| `dist` | `cm` | distance |
+| `light` | *none* | ambient light, **no unit and no device class** — whether it is lux or a raw count is not established, and a device class would promise lux |
+
+All four are `access: 1`, read-only.
+
+A zone with no reSENS is read from this board: it reports `Th_Type: 0`,
+`Th_ID: "0"` and a `devices` list naming this board's `deviceId`. So `tmp` and
+`rh` are that zone's raw input, before its own `Tmp_Offset` — a captured pair
+read `tmp: 203` / `rh: 533` against the zone's `Tmp: 19.5` (`Tmp_Offset: -1`)
+and `RH: 52.8`. `dist` and `light` appear nowhere in the HVAC subtree.
+
+The id is spelled out rather than wildcarded: there is one board per hub, and
+`diagnostic_topics` compares topics with `==`, so a `+` in there would make the
+exemption silently void. A test asserts no exemption carries a wildcard.
+
 ## Other namespaces on the broker
 
 Swept off a live hub (retained messages, 2026-12-06, firmware as published on
@@ -144,7 +169,7 @@ not established.
 
 | Topic | Contents |
 |-------|----------|
-| `{prefix}/embedded/devices/0` | On-hub sensors: `tmp`, `rh`, `dist`, `light` (`/exposes` gives units; `tmp`/`rh` are tenths) |
+| `{prefix}/embedded/devices/0` | On-hub sensors — now read, see [below](#prefixembeddeddevices0--the-hubs-own-sensor-board) |
 | `{prefix}/embedded/info` | `version`, `status`, `msg`, `permitJoin` |
 | `{prefix}/global/usage` | `mode`, `cgu`, `rgpd`, `cloud_access`, `gtb_profile`, `commissioning_issues`, `zigbee_whithelist` *(sic)* |
 | `{prefix}/global/sav` | `state` — after-sales mode |

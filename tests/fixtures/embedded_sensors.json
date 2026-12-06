@@ -1,0 +1,9 @@
+{
+  "state": { "tmp": 203, "rh": 533, "dist": 71, "light": 0 },
+  "exposes": [
+    { "property": "tmp", "name": "temperature", "type": "integer", "unit": "0.1*°C", "min": null, "max": null, "access": 1 },
+    { "property": "rh", "name": "humidity", "type": "integer", "unit": "0.1*%", "min": null, "max": null, "access": 1 },
+    { "property": "dist", "name": "distance", "type": "integer", "unit": "cm", "min": null, "max": null, "access": 1 },
+    { "property": "light", "name": "ambiant-light", "type": "integer", "unit": null, "min": null, "max": null, "access": 1 }
+  ]
+}
