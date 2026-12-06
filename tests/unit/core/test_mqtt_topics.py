@@ -5,6 +5,7 @@ from eurevia_regate_rsmart.const import (
     diagnostic_topics,
     parse_hub_info,
     parse_hvac_device_id,
+    topic_embedded_device,
     topic_global_health,
     topic_hub_log,
     topic_hvac_devices,
@@ -24,6 +25,7 @@ def test_topic_helpers_use_prefix():
     assert topic_info("local") == "local/info"
     assert topic_hub_log("local") == "local/logs"
     assert topic_global_health("local") == "local/global/health"
+    assert topic_embedded_device("local") == "local/embedded/devices/0"
     # The system flags sit on the bare topic, outside the `/devices/+` subtree.
     assert topic_hvac_root("local") == "local/hvac"
 
@@ -33,12 +35,22 @@ def test_only_the_watchdog_topics_are_exempt_from_the_liveness_stamp():
     assert quiet == {
         "local/global/health",
         "local/logs",
+        "local/embedded/devices/0",
         Z2M_NETWORKMAP_RESPONSE_TOPIC,
     }
     # Exempting a real HVAC topic would blind the stale check for good.
     assert topic_zones("local") not in quiet
     assert topic_hvac_root("local") not in quiet
     assert topic_zigbee_devices("local") not in quiet
+
+
+def test_the_quiet_set_is_matched_against_the_topics_as_they_arrive():
+    """`diagnostic_topics` is compared with `==` against the topic a message
+    came in on, so an entry carrying a wildcard can never match one and the
+    exemption is silently void. Subscribing to `{prefix}/embedded/devices/+`
+    rather than `/0` would do exactly that."""
+    wildcarded = [topic for topic in diagnostic_topics("local") if "+" in topic or "#" in topic]
+    assert wildcarded == [], f"exemptions that cannot match a delivered topic: {wildcarded}"
 
 
 def test_parse_hub_info():

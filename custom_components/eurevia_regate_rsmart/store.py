@@ -40,6 +40,8 @@ class RegateStore:
     hub_log: str = ""
     hub_health: dict[str, Any] = field(default_factory=dict)
     hub_health_pushed_at: datetime | None = None
+    embedded: dict[str, Any] = field(default_factory=dict)
+    embedded_pushed_at: datetime | None = None
     hvac_root: dict[str, Any] = field(default_factory=dict)
     zigbee_mesh: MeshSnapshot | None = None
     zigbee_mesh_at: datetime | None = None
