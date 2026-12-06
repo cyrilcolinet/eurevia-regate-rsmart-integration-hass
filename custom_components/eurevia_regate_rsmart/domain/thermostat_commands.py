@@ -17,10 +17,15 @@ from .mapping import normalize_th_id
 # never interviewed carries "0", and an empty slot the literal "Th_ID".
 _IEEE_RE = re.compile(r"^0x[0-9a-f]{16}$", re.IGNORECASE)
 
-# The converter declares `eurevia_status_reset` as an enum of ["reset"], but the
-# tablet sends the boolean, so that is what the firmware actually acts on. It
-# reboots the thermostat and keeps its configuration.
+# The converter declares these as enums of a single string ("reset", "calib"),
+# but the tablet sends the boolean for both, so that is what the firmware acts
+# on. Captured off the wire; "reset" and "calib" are the plausible-looking
+# guesses the exposes invite.
+#
+# A reboot keeps the thermostat's configuration. A calibration was acknowledged
+# but changed no published value, so what it does is not established here.
 REBOOT_PAYLOAD: dict[str, Any] = {"eurevia_status_reset": True}
+CALIBRATE_PAYLOAD: dict[str, Any] = {"eurevia_calib_but": True}
 
 
 def thermostat_ieee(zone_state: dict[str, Any]) -> str | None:
