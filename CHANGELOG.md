@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.8.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.7.0...v1.8.0) (2026-12-06)
+
+
+### Features
+
+* **button:** calibrate a reSENS thermostat per zone ([d98883e](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/d98883e6277eef3734fe8c8413d0bfe66c40399e))
+* **button:** reboot a reSENS thermostat per zone ([39441d5](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/39441d5b08a79f2a963b436a9533d0f293c66274))
+* **sensor:** expose all 38 hub vitals ([dee1187](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/dee11871752830d04948b52007dcc0dac2e76b9a))
+* **sensor:** expose outdoor conditions and air quality ([c096cd0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/c096cd05e52f225b12c4390cf25a87cd7cc2be74))
+* **sensor:** read the hub's own sensor board ([02fb149](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/02fb1490d52c815c72e6d375852b7e893067652f))
+* **sensor:** read what a reSENS says about itself ([519910c](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/519910cc6a9291ee3b7714bd0a2f13361b53cefc))
+
+
+### Bug Fixes
+
+* **devices:** clear the identity Bloc CVC no longer owns ([133f142](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/133f1420fc439570b381ec16fbd1fbfe3af73b0f))
+* **translations:** carry the renames into strings.json ([727fe8c](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/727fe8cf697c87f5843e8a532585840e4b886c66))
+
 ## [1.7.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.6.0...v1.7.0) (2026-12-06)
 
 
