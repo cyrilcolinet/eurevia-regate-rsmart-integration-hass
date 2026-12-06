@@ -110,6 +110,38 @@ diagnostics export — `REDACT` works on key names the export passes through, an
 a diagnostics file gets pasted into issues. A test asserts `diagnostics.py`
 never mentions it.
 
+### `{prefix}/zigbee/devices/{ieee}` — what a reSENS says about itself
+
+Change-driven, not periodic, so it stays in the liveness stamp. The wildcard
+subscription `{prefix}/zigbee/devices/+` also matches the hub's own `scan`,
+`whitelist` and `info` children of that namespace, so the final segment is
+validated as an IEEE before anything is stored.
+
+Three things live only here. The zone payload's `Version` is null and
+`{prefix}/info` carries the hub's firmware, so a thermostat's version was not
+readable at all.
+
+| Key | Used as | Notes |
+|-----|---------|-------|
+| `eurevia_sw_version`, `eurevia_sw_date` | the zone device's `sw_version` | `"4.9.0 (22/01/26)"` — one registry field, not two static sensors |
+| `eurevia_voltage` | supply voltage sensor | reads 5.74 V: the reSENS is **mains-powered**, and the zone's `Battery: "Good"` is nominal rather than a measurement |
+| `last_seen` | last-seen sensor | epoch **milliseconds**; read as seconds it lands in 1970 |
+
+Read by nothing, and why:
+
+| Key | |
+|-----|--|
+| `eurevia_temperature`, `eurevia_humidity`, `eurevia_tmp_final`, `eurevia_req_final` | the zone already publishes `Tmp`, `RH` and its setpoints |
+| `eurevia_tmp_offset` | already a writable zone number (`Tmp_Offset`) |
+| `linkquality` | the raw 0–255 behind the zone's `LQI_percent` |
+| `eurevia_product_sn` | reads `0` on both captured thermostats, so it is not a serial and does not become `DeviceInfo.serial_number` |
+| `eurevia_cfg_heading_text` | the room name the installer typed into the thermostat |
+| `eurevia_cfg_*`, `eurevia_allow_manual`, `eurevia_occupancy_req_state`, `eurevia_setpoint_*`, `eurevia_segment_*` | writable, and writing them is not settled — see the note on `/set` below |
+
+`store.zigbee_device_state` is kept out of the diagnostics export for the same
+reason as the outdoor payload: it holds a room name, and the IEEEs are dict
+keys, which `async_redact_data` does not touch.
+
 ## Other namespaces on the broker
 
 Swept off a live hub (retained messages, 2026-12-06, firmware as published on
