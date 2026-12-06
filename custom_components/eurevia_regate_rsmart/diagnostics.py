@@ -149,6 +149,8 @@ async def async_get_config_entry_diagnostics(
             "router_count": store.zigbee_mesh.router_count if store and store.zigbee_mesh else None,
             "zones": zone_mesh_links(store.zigbee_mesh, store.zone_cfg) if store else {},
         },
+        "hub_health": store.hub_health if store else {},
+        "hvac_root": store.hvac_root if store else {},
         "hub_log": {
             **(summarize_hub_log(parse_hub_log(store.hub_log)) if store else {}),
             "text": redact_hub_log(store.hub_log) if store else "",

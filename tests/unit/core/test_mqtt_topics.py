@@ -1,9 +1,14 @@
 """Tests for MQTT topic helpers."""
 
 from eurevia_regate_rsmart.const import (
+    Z2M_NETWORKMAP_RESPONSE_TOPIC,
+    diagnostic_topics,
     parse_hub_info,
     parse_hvac_device_id,
+    topic_global_health,
+    topic_hub_log,
     topic_hvac_devices,
+    topic_hvac_root,
     topic_hvac_set,
     topic_info,
     topic_zigbee_devices,
@@ -17,6 +22,23 @@ def test_topic_helpers_use_prefix():
     assert topic_hvac_devices("local") == "local/hvac/devices/+"
     assert topic_hvac_set("local", "10") == "local/hvac/devices/10/set"
     assert topic_info("local") == "local/info"
+    assert topic_hub_log("local") == "local/logs"
+    assert topic_global_health("local") == "local/global/health"
+    # The system flags sit on the bare topic, outside the `/devices/+` subtree.
+    assert topic_hvac_root("local") == "local/hvac"
+
+
+def test_only_the_watchdog_topics_are_exempt_from_the_liveness_stamp():
+    quiet = diagnostic_topics("local")
+    assert quiet == {
+        "local/global/health",
+        "local/logs",
+        Z2M_NETWORKMAP_RESPONSE_TOPIC,
+    }
+    # Exempting a real HVAC topic would blind the stale check for good.
+    assert topic_zones("local") not in quiet
+    assert topic_hvac_root("local") not in quiet
+    assert topic_zigbee_devices("local") not in quiet
 
 
 def test_parse_hub_info():

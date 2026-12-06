@@ -77,6 +77,10 @@
     "zone_no_temp_move": {
       "title": "{zone}: temperature is not moving",
       "description": "The **{zone}** zone has been calling for {minutes} minutes with a setpoint of {setpoint}°C, and its temperature went from {start_temp}°C to {temp}°C. Check the terminal unit's water temperature, the zone's valve, and that the heat source is running."
+    },
+    "global_alarm": {
+      "title": "reGATE reports a system alarm",
+      "description": "The reGATE has raised its system-wide alarm flag (**Global_Alarm**) on the HVAC topic. The hub does not say what triggered it: look at the rSMART app, and at the hub log sensor in case an error was recorded at the same time."
     }
   },
   "exceptions": {
@@ -196,6 +200,14 @@
       "connectivity": { "name": "MQTT connection" },
       "hub_last_error": { "name": "Hub last error" },
       "zigbee_repeaters": { "name": "Zigbee repeaters" },
+      "hub_uptime": { "name": "Hub uptime" },
+      "hub_cpu_temp": { "name": "Hub CPU temperature" },
+      "hub_load": { "name": "Hub load average" },
+      "hub_ram": { "name": "Hub RAM usage" },
+      "hub_disk": { "name": "Hub storage usage" },
+      "hub_zigbee_restarts": { "name": "Hub Zigbee restarts" },
+      "hub_hard_reboots": { "name": "Hub hard reboots" },
+      "hub_last_incident": { "name": "Hub last incident" },
       "zone_humidity": { "name": "Humidity" },
       "zone_battery_state": { "name": "Battery" },
       "zone_battery_low": { "name": "Battery low" },

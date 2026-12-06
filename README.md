@@ -59,6 +59,7 @@ The [Eurevia reGATE](https://www.eurevia.com/rsmart/) hub (rSMART ecosystem) exp
 - **MQTT connectivity** diagnostic sensor on Bloc CVC (`sensor`)
 - **Hub log** — the reGATE's own error tally (`sensor`), where the brief thermostat drops are recorded
 - **Zigbee mesh** — repeater count, and each thermostat's parent repeater and link quality (`sensor`), refreshed by a scan button (`button`)
+- **Hub vitals** — uptime, CPU temperature, load, RAM, storage, and the counters of the reboots the hub performs on itself (`sensor`), to rule a service restart in or out when several thermostats go quiet together
 - **Thermostat health** — offline/degraded mode, flat battery, weak Zigbee link, withheld authorization and a zone calling for heat whose temperature never moves, each raised in Settings → Repairs
 
 ### Beta
@@ -117,6 +118,7 @@ Download a [release](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integ
 - **No zones** — Check topic prefix matches reGATE config (default `local`); zones must appear in the rSMART app
 - **Missing entities** — HVAC devices appear when retained MQTT payloads are received; restart integration after reGATE reboot
 - **Zigbee dropouts** — press the *Scan Zigbee mesh* button, or run `python scripts/zigbee_mesh.py <regate-ip>` for the full routing tables (`--dot | dot -Tpng -o mesh.png` for a picture). Both drive the hub's own zigbee2mqtt, so point the integration at the reGATE's broker, not a broker you share with your own Zigbee setup
+- **Several thermostats dropped at once** — check *Hub uptime* and *Hub Zigbee restarts* first: a hub reboot or a zigbee2mqtt restart can drop every device at once, which looks exactly like a radio problem and is not one
 - **Bug** — [Issue](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/issues/new?template=bug.yml) + `custom_components.eurevia_regate_rsmart` logs
 
 ## Resources

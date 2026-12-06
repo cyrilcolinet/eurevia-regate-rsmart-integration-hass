@@ -20,8 +20,16 @@ Technical reference for the reGATE local MQTT API used by this integration.
 | `{prefix}/zigbee/devices` | Subscribe | Zigbee inventory (thermostat filter) |
 | `{prefix}/hvac/devices/+` | Subscribe | HVAC device state (retained) |
 | `{prefix}/hvac/devices/{id}/set` | Publish | Commands (mode, setpoint, boost, purifier) |
+| `{prefix}/info` | Subscribe | Hub firmware, serial and model |
+| `{prefix}/hvac` | Subscribe | System-wide HVAC flags (`Seasons`, `Global_Alarm`) |
+| `{prefix}/global/health` | Subscribe | Hub vitals: uptime, load, RAM, storage, restart counters |
+| `{prefix}/logs` | Subscribe | Tail of the hub's syslog (`{prefix}/logs/config` sets the line count) |
+| `zigbee2mqtt/bridge/request/networkmap` | Publish | Asks the hub's own zigbee2mqtt for the routing tables |
+| `zigbee2mqtt/bridge/response/networkmap` | Subscribe | The mesh answer (nodes, links, LQI) |
 
-Payloads are JSON objects. HVAC state topics use a numeric or string device id as the final segment.
+The `zigbee2mqtt/…` pair is the hub's internal zigbee2mqtt and sits outside the configurable prefix.
+
+Payloads are JSON objects, except `{prefix}/logs`, which is raw syslog text. HVAC state topics use a numeric or string device id as the final segment.
 
 ## Device role detection
 
