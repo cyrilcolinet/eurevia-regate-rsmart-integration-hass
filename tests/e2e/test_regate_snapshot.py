@@ -126,3 +126,61 @@ def test_telemetry_flags_from_snapshot(hvac_raw):
     terminal_unknown = unknown_keys_for_profile(profiles_by_id["10"])
     assert terminal_unknown == []
     assert profile_needs_telemetry(profiles_by_id["10"], terminal_unknown) is False
+
+
+def test_health_checks_are_silent_on_the_frozen_snapshot(
+    regate_snapshot, hvac_raw, hvac_id_to_th_id
+):
+    """A healthy install must raise nothing — hand-built dicts can't prove that."""
+    from datetime import UTC, datetime, timedelta
+
+    from eurevia_regate_rsmart.const import (
+        HEALTH_STALL_AFTER_S,
+        HEALTH_STALL_MIN_DELTA_C,
+        HEALTH_STALL_MIN_GAP_C,
+        HEALTH_WEAK_LQI_PERCENT,
+    )
+    from eurevia_regate_rsmart.domain.thermostat_health import evaluate_health
+
+    zone_cfg = build_zone_cfg_from_zones_raw(regate_snapshot["zones"])
+    _th, _hvac, zone_state = compute_zone_mappings(
+        zone_cfg, regate_snapshot["zigbee_devices"], hvac_raw, hvac_id_to_th_id
+    )
+    assert zone_state, "snapshot must map at least one zone for this guard to mean anything"
+
+    findings, samples = evaluate_health(
+        zone_state,
+        zone_cfg,
+        {},
+        now=datetime.now(UTC),
+        stall_after_s=HEALTH_STALL_AFTER_S,
+        min_delta_c=HEALTH_STALL_MIN_DELTA_C,
+        min_gap_c=HEALTH_STALL_MIN_GAP_C,
+        weak_lqi_percent=HEALTH_WEAK_LQI_PERCENT,
+        cooling_active=False,
+    )
+    assert findings == []
+
+    # A fresh sample cannot stall, so replay the tick past the window with the
+    # same payloads: that is the only way this guard reaches the stall path.
+    now = datetime.now(UTC)
+    thresholds = {
+        "stall_after_s": HEALTH_STALL_AFTER_S,
+        "min_delta_c": HEALTH_STALL_MIN_DELTA_C,
+        "min_gap_c": HEALTH_STALL_MIN_GAP_C,
+        "weak_lqi_percent": HEALTH_WEAK_LQI_PERCENT,
+        "cooling_active": False,
+    }
+    _first, samples = evaluate_health(zone_state, zone_cfg, {}, now=now, **thresholds)
+    assert samples, "no zone is calling, so the demand-window tracker stays unproven"
+    later, _ = evaluate_health(
+        zone_state,
+        zone_cfg,
+        samples,
+        now=now + timedelta(seconds=HEALTH_STALL_AFTER_S + 60),
+        **thresholds,
+    )
+    # The snapshot's calling zone sits 2.5 °C ABOVE its eco heating setpoint, so a
+    # flat temperature there is not a fault. Drop the setpoint-gap guard and this
+    # goes red — which is the point of replaying the tick.
+    assert later == []

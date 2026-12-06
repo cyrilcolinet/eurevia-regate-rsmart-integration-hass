@@ -57,6 +57,26 @@
     "unsupported_profile": {
       "title": "Unsupported reGATE MQTT profile",
       "description": "Roles **{roles}** are detected on your reGATE but not exposed in Home Assistant yet (planned — see roadmap). Download diagnostics from the integration page for a pre-filled GitHub issue link."
+    },
+    "zone_comm_lost": {
+      "title": "{zone}: thermostat offline",
+      "description": "The reGATE gets no answer from the **{zone}** thermostat and reports that zone in degraded mode (its log: *Perte de communication, mode dégradé actif*). Check the thermostat's batteries first, then its Zigbee link — a thermostat that drops repeatedly usually sits too far from the hub or from the repeater it depends on."
+    },
+    "zone_not_authorized": {
+      "title": "{zone}: zone not authorized",
+      "description": "The **{zone}** thermostat answers, but the reGATE reports the zone as not authorized to operate, so it will not heat or cool whatever setpoint you ask for. Check the zone's authorization in the rSMART app."
+    },
+    "zone_battery_low": {
+      "title": "{zone}: thermostat battery low",
+      "description": "The **{zone}** thermostat reports its battery as **{battery}**. Replace it before it leaves the Zigbee network and the zone falls back to degraded mode."
+    },
+    "zone_link_weak": {
+      "title": "{zone}: weak Zigbee link",
+      "description": "The **{zone}** thermostat reports only **{lqi}%** link quality. Expect dropouts and slow setpoint changes. The hub reports the quality of the whole path, so the weak hop may be the repeater's own link to the reGATE rather than the thermostat's."
+    },
+    "zone_no_temp_move": {
+      "title": "{zone}: temperature is not moving",
+      "description": "The **{zone}** zone has been calling for {minutes} minutes with a setpoint of {setpoint}°C, and its temperature went from {start_temp}°C to {temp}°C. Check the terminal unit's water temperature, the zone's valve, and that the heat source is running."
     }
   },
   "exceptions": {
@@ -174,6 +194,8 @@
       "terminal_pid_prop_band_cfg": { "name": "PID proportional band (cfg)" },
       "terminal_pid_smooth_factor_cfg": { "name": "PID smooth factor (cfg)" },
       "connectivity": { "name": "MQTT connection" },
+      "hub_last_error": { "name": "Hub last error" },
+      "zigbee_repeaters": { "name": "Zigbee repeaters" },
       "zone_humidity": { "name": "Humidity" },
       "zone_battery_state": { "name": "Battery" },
       "zone_battery_low": { "name": "Battery low" },
@@ -188,6 +210,9 @@
       "zone_demand": { "name": "Demand" },
       "zone_sw_version": { "name": "Firmware version" },
       "zone_lqi_date": { "name": "LQI timestamp" }
+    },
+    "button": {
+      "zigbee_mesh_scan": { "name": "Scan Zigbee mesh" }
     },
     "number": {
       "zone_stp_comf": { "name": "Comfort setpoint" },

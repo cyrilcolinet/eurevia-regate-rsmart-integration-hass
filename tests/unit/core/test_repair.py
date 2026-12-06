@@ -4,6 +4,7 @@ from eurevia_regate_rsmart.repair import (
     issue_id_mqtt_disconnected,
     issue_id_mqtt_stale,
     issue_id_unsupported_profile,
+    issue_id_zone_health,
     issue_id_zones_empty,
 )
 
@@ -14,4 +15,7 @@ def test_issue_ids_are_stable():
     assert issue_id_mqtt_stale("abc") == "mqtt_stale_abc"
     assert issue_id_unsupported_profile("abc", "deadbeef" * 4) == (
         "unsupported_profile_abc_deadbeefdeadbeef"
+    )
+    assert issue_id_zone_health("abc", "chambre", "comm_lost") == (
+        "zone_health_abc_chambre_comm_lost"
     )

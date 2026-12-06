@@ -2,14 +2,25 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_HOST, CONF_PORT, CONF_PREFIX, CONF_TELEMETRY
+from .const import (
+    CONF_HOST,
+    CONF_PORT,
+    CONF_PREFIX,
+    CONF_TELEMETRY,
+    HEALTH_STALL_AFTER_S,
+    HEALTH_STALL_MIN_DELTA_C,
+    HEALTH_STALL_MIN_GAP_C,
+    HEALTH_WEAK_LQI_PERCENT,
+)
 from .domain.capabilities import HvacDeviceProfile
+from .domain.hub_log import parse_hub_log, redact_hub_log, summarize_hub_log
 from .domain.telemetry_profile import (
     build_github_new_issue_url,
     is_placeholder_thermostat,
@@ -18,6 +29,8 @@ from .domain.telemetry_profile import (
     profile_to_export_dict,
     unknown_keys_for_profile,
 )
+from .domain.thermostat_health import evaluate_health, zigbee_inventory
+from .domain.zigbee_mesh import zone_mesh_links
 from .store import RegateStore
 
 REDACT = {CONF_HOST, "Th_ID", "Th_Name", "Zone_Name", "Custom_Zone_Name"}
@@ -72,6 +85,21 @@ async def async_get_config_entry_diagnostics(
         if discovery
         else []
     )
+    findings = (
+        evaluate_health(
+            store.zone_state,
+            store.zone_cfg,
+            store.temp_trend,
+            now=datetime.now(UTC),
+            stall_after_s=HEALTH_STALL_AFTER_S,
+            min_delta_c=HEALTH_STALL_MIN_DELTA_C,
+            min_gap_c=HEALTH_STALL_MIN_GAP_C,
+            weak_lqi_percent=HEALTH_WEAK_LQI_PERCENT,
+            cooling_active=store.cooling_active,
+        )[0]
+        if store
+        else []
+    )
     last_message = (
         store.last_mqtt_message_at.isoformat() if store and store.last_mqtt_message_at else None
     )
@@ -104,6 +132,26 @@ async def async_get_config_entry_diagnostics(
             "scheduler_id": discovery.scheduler_id if discovery else None,
             "terminal_keys": sorted(discovery.terminal_keys) if discovery else [],
             "zone_keys": sorted(discovery.zone_keys) if discovery else [],
+        },
+        "health": [
+            {
+                "zone_key": finding.zone_key,
+                "check": finding.check,
+                "severity": finding.severity,
+            }
+            for finding in findings
+        ],
+        "zigbee": zigbee_inventory(store.zigbee_raw) if store else {},
+        "zigbee_mesh": {
+            "scanned_at": store.zigbee_mesh_at.isoformat()
+            if store and store.zigbee_mesh_at
+            else None,
+            "router_count": store.zigbee_mesh.router_count if store and store.zigbee_mesh else None,
+            "zones": zone_mesh_links(store.zigbee_mesh, store.zone_cfg) if store else {},
+        },
+        "hub_log": {
+            **(summarize_hub_log(parse_hub_log(store.hub_log)) if store else {}),
+            "text": redact_hub_log(store.hub_log) if store else "",
         },
         "hvac_profiles": profiles,
         "zone_mappings": list(store.zone_key_to_hvac_id.items()) if store else [],

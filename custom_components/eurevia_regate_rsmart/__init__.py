@@ -24,17 +24,25 @@ from .const import (
     CONF_USERNAME,
     CONF_ZONES,
     DOMAIN,
+    HEALTH_STALL_AFTER_S,
+    HEALTH_STALL_MIN_DELTA_C,
+    HEALTH_STALL_MIN_GAP_C,
+    HEALTH_WEAK_LQI_PERCENT,
     LOGGER,
     MQTT_DISCONNECTED_REPAIR_DELAY_S,
     MQTT_STALE_CHECK_INTERVAL_S,
     MQTT_STALE_THRESHOLD_S,
     SIGNAL_DISCOVERY_UPDATED,
+    SIGNAL_HUB_LOG_UPDATED,
     SIGNAL_HVAC_DEVICE_STATE_UPDATED,
     SIGNAL_MQTT_CONNECTION_CHANGED,
+    SIGNAL_ZIGBEE_MESH_UPDATED,
     SIGNAL_ZONE_STATE_UPDATED,
     SIGNAL_ZONES_UPDATED,
+    Z2M_NETWORKMAP_RESPONSE_TOPIC,
     parse_hub_info,
     parse_hvac_device_id,
+    topic_hub_log,
     topic_hvac_devices,
     topic_info,
     topic_zigbee_devices,
@@ -44,25 +52,30 @@ from .domain import (
     build_zone_cfg_from_zones_raw,
     compute_zone_mappings,
     discover_hvac_devices,
+    evaluate_health,
     is_thermostat_hvac_payload,
     normalize_th_id,
 )
+from .domain.zigbee_mesh import parse_networkmap
 from .lib.observability import is_mqtt_stale
 from .mqtt import MqttConnInfo, SimpleMqttClient
 from .repair import (
     async_clear_all_entry_issues,
+    async_clear_health_issues,
     async_create_mqtt_disconnected_issue,
     async_create_mqtt_stale_issue,
     async_create_zones_empty_issue,
     async_delete_mqtt_disconnected_issue,
     async_delete_mqtt_stale_issue,
     async_delete_zones_empty_issue,
+    async_sync_health_issues,
 )
 from .store import RegateStore, cancel_scheduled_checks
 
 _LOGGER = logging.getLogger(LOGGER)
 
 PLATFORMS: list[Platform] = [
+    Platform.BUTTON,
     Platform.CLIMATE,
     Platform.SENSOR,
     Platform.FAN,
@@ -147,6 +160,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
         )
 
     @callback
+    def _run_health_checks(now: datetime) -> None:
+        """Turn the latest zone states into repair issues (Settings → Repairs)."""
+        if not store.mqtt_connected:
+            # Stale payloads would report every zone as mute; the MQTT issues cover this.
+            store.temp_trend = {}
+            async_clear_health_issues(hass, entry.entry_id)
+            return
+        findings, store.temp_trend = evaluate_health(
+            store.zone_state,
+            store.zone_cfg,
+            store.temp_trend,
+            now=now,
+            stall_after_s=HEALTH_STALL_AFTER_S,
+            min_delta_c=HEALTH_STALL_MIN_DELTA_C,
+            min_gap_c=HEALTH_STALL_MIN_GAP_C,
+            weak_lqi_percent=HEALTH_WEAK_LQI_PERCENT,
+            cooling_active=store.cooling_active,
+        )
+        async_sync_health_issues(hass, entry, findings)
+
+    @callback
     def _check_mqtt_stale(_now) -> None:
         store.mqtt_stale_check_unsub = None
         now = datetime.now(UTC)
@@ -157,6 +191,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
             threshold_s=MQTT_STALE_THRESHOLD_S,
         ):
             async_create_mqtt_stale_issue(hass, entry)
+        try:
+            _run_health_checks(now)
+        except Exception:
+            _LOGGER.warning("reGATE thermostat health checks failed", exc_info=True)
         _schedule_stale_check()
 
     @callback
@@ -246,6 +284,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
             text = payload.decode("utf-8", errors="ignore")
         except Exception:
             _LOGGER.debug("MQTT payload decode failed for topic=%s", topic, exc_info=True)
+            return
+
+        if topic == topic_hub_log(prefix):
+            if text != store.hub_log:
+                store.hub_log = text
+                async_dispatcher_send(hass, f"{SIGNAL_HUB_LOG_UPDATED}_{entry.entry_id}")
+            return
+
+        if topic == Z2M_NETWORKMAP_RESPONSE_TOPIC:
+            try:
+                snapshot = parse_networkmap(json.loads(text))
+            except json.JSONDecodeError:
+                _LOGGER.debug("Invalid JSON on topic=%s", topic)
+                return
+            if snapshot is None:
+                return
+            store.zigbee_mesh = snapshot
+            store.zigbee_mesh_at = datetime.now(UTC)
+            async_dispatcher_send(hass, f"{SIGNAL_ZIGBEE_MESH_UPDATED}_{entry.entry_id}")
             return
 
         if topic == topic_info(prefix):
@@ -352,6 +409,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
     try:
         await client.start()
         await client.subscribe(topic_info(prefix))
+        await client.subscribe(topic_hub_log(prefix))
+        await client.subscribe(Z2M_NETWORKMAP_RESPONSE_TOPIC)
         await client.subscribe(topic_zones(prefix))
         await client.subscribe(topic_zigbee_devices(prefix))
         await client.subscribe(topic_hvac_devices(prefix))
