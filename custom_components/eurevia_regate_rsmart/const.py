@@ -31,6 +31,7 @@ SIGNAL_MQTT_CONNECTION_CHANGED = f"{DOMAIN}_mqtt_connection_changed"
 SIGNAL_HUB_LOG_UPDATED = f"{DOMAIN}_hub_log_updated"
 SIGNAL_HUB_HEALTH_UPDATED = f"{DOMAIN}_hub_health_updated"
 SIGNAL_EMBEDDED_UPDATED = f"{DOMAIN}_embedded_updated"
+SIGNAL_OUTDOOR_UPDATED = f"{DOMAIN}_outdoor_updated"
 SIGNAL_ZIGBEE_MESH_UPDATED = f"{DOMAIN}_zigbee_mesh_updated"
 
 # The hub publishes its vitals every ~10 s (measured). Load, RAM and CPU
@@ -100,6 +101,16 @@ def topic_zones(prefix: str) -> str:
 
 def topic_info(prefix: str) -> str:
     return f"{prefix}/info"
+
+
+def topic_outdoor(prefix: str) -> str:
+    """`{prefix}/global/devices/5` — outdoor conditions and air quality.
+
+    Slot 5 of the hub's `global/devices` records. Spelled out rather than
+    wildcarded for the same reason as the sensor board: the other slots carry
+    unrelated things, and `diagnostic_topics` matches topics exactly.
+    """
+    return f"{prefix}/global/devices/5"
 
 
 def topic_embedded_device(prefix: str) -> str:

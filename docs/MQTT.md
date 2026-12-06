@@ -86,6 +86,30 @@ The id is spelled out rather than wildcarded: there is one board per hub, and
 `diagnostic_topics` compares topics with `==`, so a `+` in there would make the
 exemption silently void. A test asserts no exemption carries a wildcard.
 
+### `{prefix}/global/devices/5` — outdoor conditions and air quality
+
+The hub fetches these online and republishes them. `us-epa-index`,
+`gb-defra-index` and `pm2_5` together are WeatherAPI's schema, and that is
+where the units come from — its own documentation puts `co`, `no2`, `o3`,
+`so2`, `pm2_5` and `pm10` all in µg/m³, **`o3` included** rather than the ppb
+some providers use.
+
+| Path | Sensor | Notes |
+|------|--------|-------|
+| `current.temperature` | outdoor temperature | °C |
+| `current.condition` | conditions | provider text (`Clear`, `Sunny`, …); not an `enum` device class, since the full label set is unknown and a missing option becomes an error |
+| `current.aqi.co` | carbon monoxide | µg/m³, **no device class** — Home Assistant's `CO` class accepts ppm and nothing else |
+| `current.aqi.no2`, `o3`, `so2`, `pm2_5`, `pm10` | one each | µg/m³, with the matching device class |
+| `current.aqi.us-epa-index` | AQI (US EPA) | 1 Good … 6 Hazardous. Ordinal, so no unit and no device class |
+| `current.aqi.gb-defra-index` | AQI (UK DEFRA) | 1–10, same |
+| `city`, `country` | **none** | they identify the installation; see below |
+| `forecast` | **none** | each entry carries a `range` field whose meaning is not established |
+
+`city` and `country` get no entity, and `store.outdoor` is kept out of the
+diagnostics export — `REDACT` works on key names the export passes through, and
+a diagnostics file gets pasted into issues. A test asserts `diagnostics.py`
+never mentions it.
+
 ## Other namespaces on the broker
 
 Swept off a live hub (retained messages, 2026-12-06, firmware as published on

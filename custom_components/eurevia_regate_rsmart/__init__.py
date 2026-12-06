@@ -40,6 +40,7 @@ from .const import (
     SIGNAL_HUB_LOG_UPDATED,
     SIGNAL_HVAC_DEVICE_STATE_UPDATED,
     SIGNAL_MQTT_CONNECTION_CHANGED,
+    SIGNAL_OUTDOOR_UPDATED,
     SIGNAL_ZIGBEE_MESH_UPDATED,
     SIGNAL_ZONE_STATE_UPDATED,
     SIGNAL_ZONES_UPDATED,
@@ -53,6 +54,7 @@ from .const import (
     topic_hvac_devices,
     topic_hvac_root,
     topic_info,
+    topic_outdoor,
     topic_zigbee_devices,
     topic_zones,
 )
@@ -337,6 +339,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
                     async_dispatcher_send(hass, f"{SIGNAL_EMBEDDED_UPDATED}_{entry.entry_id}")
             return
 
+        if topic == topic_outdoor(prefix):
+            try:
+                data = json.loads(text)
+            except json.JSONDecodeError:
+                _LOGGER.debug("Invalid JSON on topic=%s", topic)
+                return
+            if isinstance(data, dict):
+                # Unthrottled: the provider refreshes this hourly at most, so
+                # there is no flood to absorb.
+                store.outdoor = data
+                async_dispatcher_send(hass, f"{SIGNAL_OUTDOOR_UPDATED}_{entry.entry_id}")
+            return
+
         if topic == topic_hvac_root(prefix):
             try:
                 data = json.loads(text)
@@ -478,6 +493,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
         await client.subscribe(topic_hub_log(prefix))
         await client.subscribe(topic_global_health(prefix))
         await client.subscribe(topic_embedded_device(prefix))
+        await client.subscribe(topic_outdoor(prefix))
         await client.subscribe(topic_hvac_root(prefix))
         await client.subscribe(Z2M_NETWORKMAP_RESPONSE_TOPIC)
         await client.subscribe(topic_zones(prefix))
