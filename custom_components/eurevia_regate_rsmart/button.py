@@ -20,7 +20,11 @@ from .const import (
     topic_zigbee_device_set,
 )
 from .domain.entity_discovery import zone_entity_cache_key
-from .domain.thermostat_commands import REBOOT_PAYLOAD, thermostat_ieee
+from .domain.thermostat_commands import (
+    CALIBRATE_PAYLOAD,
+    REBOOT_PAYLOAD,
+    thermostat_ieee,
+)
 from .entity import (
     EureviaRegateEntity,
     EureviaZoneEntity,
@@ -64,22 +68,23 @@ class EureviaRegateZigbeeScanButton(EureviaRegateEntity, ButtonEntity):
             raise MqttNotConnected() from err
 
 
-class EureviaRegateThermostatRebootButton(EureviaZoneEntity, ButtonEntity):
-    """Reboots the zone's reSENS thermostat, keeping its configuration.
+class EureviaRegateThermostatCommandButton(EureviaZoneEntity, ButtonEntity):
+    """One write-only command sent to the zone's reSENS over the hub's passthrough.
 
     Only offered for a zone whose thermostat has an IEEE: one that was never
     interviewed cannot be addressed, and a button that silently does nothing is
     worse than no button.
     """
 
-    _attr_translation_key = "thermostat_reboot"
     _attr_entity_category = EntityCategory.CONFIG
+    _command_suffix: str
+    _command_payload: dict
 
     def __init__(
         self, hass: HomeAssistant, entry: ConfigEntry, entry_id: str, zone_key: str
     ) -> None:
         super().__init__(hass, entry, entry_id, zone_key)
-        self._attr_unique_id = f"{DOMAIN}_{entry.entry_id}_{zone_key}_thermostat_reboot"
+        self._attr_unique_id = f"{DOMAIN}_{entry.entry_id}_{zone_key}_{self._command_suffix}"
 
     @property
     def device_info(self):
@@ -96,10 +101,26 @@ class EureviaRegateThermostatRebootButton(EureviaZoneEntity, ButtonEntity):
         try:
             await client.publish(
                 topic_zigbee_device_set(store.prefix, ieee),
-                json.dumps(REBOOT_PAYLOAD).encode("utf-8"),
+                json.dumps(self._command_payload).encode("utf-8"),
             )
         except RuntimeError as err:
             raise MqttNotConnected() from err
+
+
+class EureviaRegateThermostatRebootButton(EureviaRegateThermostatCommandButton):
+    """Reboots the thermostat, keeping its configuration."""
+
+    _attr_translation_key = "thermostat_reboot"
+    _command_suffix = "thermostat_reboot"
+    _command_payload = REBOOT_PAYLOAD
+
+
+class EureviaRegateThermostatCalibrateButton(EureviaRegateThermostatCommandButton):
+    """Runs the thermostat's calibration routine."""
+
+    _attr_translation_key = "thermostat_calibrate"
+    _command_suffix = "thermostat_calibrate"
+    _command_payload = CALIBRATE_PAYLOAD
 
 
 async def async_setup_entry(
@@ -119,13 +140,15 @@ async def async_setup_entry(
         for zone_key in zone_keys_from_store(store):
             if thermostat_ieee(store.zone_state.get(zone_key) or {}) is None:
                 continue
-            entity_key = zone_entity_cache_key(zone_key, "thermostat_reboot")
-            if entity_key in added:
-                continue
-            added.add(entity_key)
-            entities.append(
-                EureviaRegateThermostatRebootButton(hass, entry, entry.entry_id, zone_key)
-            )
+            for cls in (
+                EureviaRegateThermostatRebootButton,
+                EureviaRegateThermostatCalibrateButton,
+            ):
+                entity_key = zone_entity_cache_key(zone_key, cls._command_suffix)
+                if entity_key in added:
+                    continue
+                added.add(entity_key)
+                entities.append(cls(hass, entry, entry.entry_id, zone_key))
         return entities
 
     setup_dynamic_entities(

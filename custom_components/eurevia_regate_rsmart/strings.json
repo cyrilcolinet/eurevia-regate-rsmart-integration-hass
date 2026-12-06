@@ -224,6 +224,7 @@
       "zone_lqi_date": { "name": "LQI timestamp" }
     },
     "button": {
+      "thermostat_calibrate": { "name": "Calibrate thermostat" },
       "thermostat_reboot": { "name": "Reboot thermostat" },
       "zigbee_mesh_scan": { "name": "Scan Zigbee mesh" }
     },
