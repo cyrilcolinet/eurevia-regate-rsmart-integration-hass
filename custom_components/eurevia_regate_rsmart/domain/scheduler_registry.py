@@ -21,8 +21,10 @@ class SchedulerNumberSpec:
 SCHEDULER_NUMBER_SPECS: tuple[SchedulerNumberSpec, ...] = (
     SchedulerNumberSpec("Day", "day", "scheduler_day", 0, 23, 1),
     SchedulerNumberSpec("Night", "night", "scheduler_night", 0, 23, 1),
-    SchedulerNumberSpec("Stp", "setpoint", "scheduler_setpoint", 5, 35, 0.5, "°C"),
-    SchedulerNumberSpec("Hyst", "hysteresis", "scheduler_hysteresis", 0, 5, 0.1, "°C"),
+    # Water, not room air: a hub publishing 54 C cannot be edited on a 5-35 range.
+    # The hub sends no bounds, so these are wide enough to hold what it reports.
+    SchedulerNumberSpec("Stp", "setpoint", "scheduler_setpoint", 20, 80, 0.5, "°C"),
+    SchedulerNumberSpec("Hyst", "hysteresis", "scheduler_hysteresis", 0, 20, 0.1, "°C"),
 )
 
 
