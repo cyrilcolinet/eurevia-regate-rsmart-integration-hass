@@ -3,6 +3,7 @@
 from eurevia_regate_rsmart.domain.field_registry import (
     TERMINAL_FIELD_SPECS,
     TERMINAL_FIELD_SPECS_BY_KEY,
+    ZONE_FIELD_SPECS,
 )
 from homeassistant.const import UnitOfTime
 
@@ -12,6 +13,9 @@ TERMINAL = {
     "Operating_Priority": "Auto",
     "Window_Open_Mode": "Off",
     "Absence_Detection_Mode": "Stand-By",
+    "Operating_authorization": True,
+    "Water_Auth": True,
+    "Comm": True,
     "Water_Temp": 42.7,
     "Fan_Speed": 20,
     "Window_Open_Timer": 30000,
@@ -21,6 +25,13 @@ TERMINAL = {
     "Fan_Timer": 0,
     "P_Timer_Max": 120,
     "P_Timer_Def": 30,
+}
+ZONE = {
+    "Com_Th": True,
+    "Authorized": True,
+    "Water_Auth": True,
+    "Operating_Auth": True,
+    "Demand": False,
 }
 
 
@@ -70,3 +81,23 @@ def test_the_countdown_timers_stay_minutes():
     unit as `P_Timer_Def` (30) and `P_Timer_Max` (120)."""
     for key in ("Fan_Timer", "P_Timer_Left"):
         assert TERMINAL_FIELD_SPECS_BY_KEY[key].unit is UnitOfTime.MINUTES, key
+
+
+def test_a_boolean_field_renders_as_a_boolean():
+    """`Operating_authorization` read `1` beside five siblings reading `True`:
+    the same kind of value in two representations."""
+    assert TERMINAL_FIELD_SPECS_BY_KEY["Operating_authorization"].value_fn(TERMINAL) is True
+
+
+def test_no_boolean_field_is_rendered_as_a_number():
+    mixed = []
+    for specs, payload in ((TERMINAL_FIELD_SPECS, TERMINAL), (ZONE_FIELD_SPECS, ZONE)):
+        for spec in specs:
+            raw = payload.get(spec.mqtt_key)
+            if not isinstance(raw, bool) or spec.value_fn is None:
+                continue
+            value = spec.value_fn(payload)
+            if not isinstance(value, bool):
+                mixed.append(f"{spec.mqtt_key}: {raw!r} -> {value!r}")
+
+    assert mixed == [], f"booleans not rendered as booleans: {mixed}"

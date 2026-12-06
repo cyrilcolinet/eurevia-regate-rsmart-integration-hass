@@ -197,7 +197,7 @@ TERMINAL_FIELD_SPECS: tuple[FieldSensorSpec, ...] = (
         "Operating_authorization",
         "operating_authorization",
         "terminal_operating_authorization",
-        value_fn=lambda s: as_int(s.get("Operating_authorization")),
+        value_fn=lambda s: as_bool(s.get("Operating_authorization")),
     ),
     FieldSensorSpec(
         "Operating_Priority",
