@@ -61,11 +61,20 @@ that accepts `heat_test` and `cool_test`. Three are write-only commands:
 | Property | Payload | Effect |
 |----------|---------|--------|
 | `eurevia_status_reset` | `true` | Reboots the thermostat, configuration kept |
-| `eurevia_calib_but` | `"calib"` | Calibration routine (declared value; not captured in use) |
-| `eurevia_oad_req` | `"update"` | Firmware update request (not captured in use) |
+| `eurevia_calib_but` | `true` | Calibration routine; no published value changes (see below) |
+| `eurevia_oad_req` | `"update"` | Firmware update request (declared value; not captured in use) |
 
-The converter declares all three as enums, but the tablet sends the **boolean**
-`true` for `eurevia_status_reset`. Trust the capture over the exposes.
+The converter declares all three as enums of a single string, but the tablet
+sends the **boolean** `true` for the two that were captured. Trust the capture
+over the exposes: `"calib"` and `"reset"` are the plausible-looking guesses.
+
+A captured calibration was acknowledged — the device republished its state 4 s
+later — but changed nothing that is published: `eurevia_temperature`,
+`eurevia_tmp_offset`, `eurevia_tmp_central` and `eurevia_tmp_final` all held,
+`Tmp` and `Tmp_Offset` on the HVAC side held, no hub log line, and no
+`device_announce` (unlike a reboot, which does emit one). So the command is
+accepted and the effect is internal, delayed, or conditional on something not
+established here.
 
 ### `third/hvac/zone_NN/...` — flat per-zone values
 
