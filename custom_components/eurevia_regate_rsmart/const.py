@@ -95,6 +95,11 @@ def topic_info(prefix: str) -> str:
     return f"{prefix}/info"
 
 
+def topic_zigbee_device_set(prefix: str, ieee: str) -> str:
+    """`{prefix}/zigbee/devices/{ieee}/set` — the hub's own Zigbee passthrough."""
+    return f"{prefix}/zigbee/devices/{ieee}/set"
+
+
 def topic_zigbee_devices(prefix: str) -> str:
     return f"{prefix}/zigbee/devices"
 

@@ -224,6 +224,7 @@
       "zone_lqi_date": { "name": "Horodatage LQI" }
     },
     "button": {
+      "thermostat_reboot": { "name": "Redémarrer le thermostat" },
       "zigbee_mesh_scan": { "name": "Analyser le maillage Zigbee" }
     },
     "number": {

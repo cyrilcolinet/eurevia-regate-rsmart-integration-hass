@@ -41,6 +41,7 @@ from eurevia_regate_rsmart.domain.setpoint_registry import (
     setpoint_specs_for_keys,
 )
 from eurevia_regate_rsmart.domain.setpoints import read_active_setpoint, resolve_zone_hvac_action
+from eurevia_regate_rsmart.domain.thermostat_commands import thermostat_ieee
 from eurevia_regate_rsmart.domain.thermostat_health import (
     CHECK_NO_TEMP_MOVE,
     TempTrendSample,
@@ -279,3 +280,17 @@ def test_no_timer_is_published_in_the_wrong_unit(snapshot):
                 implausible.append(f"{spec.mqtt_key}={value} min")
 
     assert implausible == [], f"timers that cannot be minutes: {implausible}"
+
+
+def test_only_the_zones_with_a_radio_get_a_reboot_button(zone_state):
+    """Zone Alpha's thermostat has never completed its Zigbee interview, so the
+    hub reports `Th_ID: "0"` for it: there is no topic to reboot it on. The
+    other two carry an IEEE and are addressable."""
+    addressable = {zone_key: thermostat_ieee(state) for zone_key, state in zone_state.items()}
+    assert sum(ieee is not None for ieee in addressable.values()) == 2, addressable
+    for zone_key, ieee in addressable.items():
+        raw = zone_state[zone_key].get("Th_ID")
+        if ieee is None:
+            assert raw in ("0", "", "Th_ID", None), (zone_key, raw)
+        else:
+            assert ieee == raw
