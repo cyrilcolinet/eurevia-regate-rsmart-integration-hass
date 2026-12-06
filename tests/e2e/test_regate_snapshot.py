@@ -126,3 +126,38 @@ def test_telemetry_flags_from_snapshot(hvac_raw):
     terminal_unknown = unknown_keys_for_profile(profiles_by_id["10"])
     assert terminal_unknown == []
     assert profile_needs_telemetry(profiles_by_id["10"], terminal_unknown) is False
+
+
+def test_health_checks_are_silent_on_the_frozen_snapshot(
+    regate_snapshot, hvac_raw, hvac_id_to_th_id
+):
+    """A healthy install must raise nothing — hand-built dicts can't prove that."""
+    from datetime import UTC, datetime
+
+    from eurevia_regate_rsmart.const import (
+        HEALTH_STALL_AFTER_S,
+        HEALTH_STALL_MIN_DELTA_C,
+        HEALTH_STALL_MIN_GAP_C,
+        HEALTH_WEAK_LQI_PERCENT,
+    )
+    from eurevia_regate_rsmart.domain.thermostat_health import evaluate_health
+
+    zone_cfg = build_zone_cfg_from_zones_raw(regate_snapshot["zones"])
+    _th, _hvac, zone_state = compute_zone_mappings(
+        zone_cfg, regate_snapshot["zigbee_devices"], hvac_raw, hvac_id_to_th_id
+    )
+    assert zone_state, "snapshot must map at least one zone for this guard to mean anything"
+
+    findings, samples = evaluate_health(
+        zone_state,
+        zone_cfg,
+        {},
+        now=datetime.now(UTC),
+        stall_after_s=HEALTH_STALL_AFTER_S,
+        min_delta_c=HEALTH_STALL_MIN_DELTA_C,
+        min_gap_c=HEALTH_STALL_MIN_GAP_C,
+        weak_lqi_percent=HEALTH_WEAK_LQI_PERCENT,
+    )
+    assert findings == []
+    # A fresh sample cannot stall: the window only just opened.
+    assert all(sample.since is not None for sample in samples.values())

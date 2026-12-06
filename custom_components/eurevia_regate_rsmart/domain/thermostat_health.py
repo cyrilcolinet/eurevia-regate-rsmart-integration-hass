@@ -1,8 +1,8 @@
 """Per-zone thermostat health checks (pure logic, no HA imports).
 
-The reGATE itself logs `Perte de communication (Mode dégradé actif)` when a
-thermostat stops answering, and that state is exactly `Com_Th: false` in the
-HVAC payload — so degraded mode is not a separate field to read.
+The reGATE logs `Perte de communication (Mode dégradé actif)` when a thermostat
+stops answering, and `Com_Th` ("com thermostat") is the only comm field in the
+HVAC payload — so degraded mode is read from it, not from a field of its own.
 """
 
 from __future__ import annotations
@@ -23,7 +23,10 @@ CHECK_NO_TEMP_MOVE = "no_temp_move"
 SEVERITY_ERROR = "error"
 SEVERITY_WARNING = "warning"
 
-HEALTHY_BATTERY_STATES = frozenset({"good", "ok", "full", "normal", "high"})
+# Only known-bad labels count: an unknown label must not become a standing warning.
+LOW_BATTERY_STATES = frozenset({"low", "faible", "bad", "critical", "empty", "vide", "dead"})
+
+WINDOW_OPEN_VALUES = frozenset({"open", "ouvert", "ouverte"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,7 +64,8 @@ def active_demand_direction(state: dict[str, Any]) -> str | None:
     mode = as_int(state.get("Mode"))
     if mode is None or mode == MODE_OFF:
         return None
-    if str(state.get("Window") or "").strip().lower() in ("open", "ouvert", "ouverte"):
+    window = state.get("Window")
+    if as_bool(window) is True or str(window or "").strip().lower() in WINDOW_OPEN_VALUES:
         return None
     for key in ("Authorized", "Water_Auth", "Operating_Auth"):
         if as_bool(state.get(key)) is False:
@@ -83,10 +87,7 @@ def active_demand_direction(state: dict[str, Any]) -> str | None:
 def _battery_low(state: dict[str, Any]) -> bool:
     if as_bool(state.get("Battery_low")) is True:
         return True
-    battery = state.get("Battery")
-    if battery is None:
-        return False
-    return str(battery).strip().lower() not in HEALTHY_BATTERY_STATES
+    return str(state.get("Battery") or "").strip().lower() in LOW_BATTERY_STATES
 
 
 def track_temp_trend(
@@ -116,6 +117,7 @@ def _no_temp_move_finding(
     now: datetime,
     stall_after_s: float,
     min_delta_c: float,
+    min_gap_c: float,
 ) -> HealthFinding | None:
     if sample is None:
         return None
@@ -123,7 +125,12 @@ def _no_temp_move_finding(
     if elapsed < stall_after_s:
         return None
     temperature = as_float(state.get("Tmp"))
-    if temperature is None:
+    setpoint = read_active_setpoint(state)
+    if temperature is None or setpoint is None:
+        return None
+    # A zone hovering just under its setpoint has nothing left to prove; only a
+    # real remaining gap makes a flat temperature a fault.
+    if abs(setpoint - temperature) < min_gap_c:
         return None
     moved = temperature - sample.temperature
     if sample.direction == "cool":
@@ -137,7 +144,7 @@ def _no_temp_move_finding(
         placeholders={
             "zone": zone_name,
             "minutes": str(int(elapsed // 60)),
-            "action": sample.direction,
+            "setpoint": f"{setpoint:.1f}",
             "start_temp": f"{sample.temperature:.1f}",
             "temp": f"{temperature:.1f}",
         },
@@ -153,6 +160,7 @@ def evaluate_zone_health(
     now: datetime,
     stall_after_s: float,
     min_delta_c: float,
+    min_gap_c: float,
     weak_lqi_percent: int,
 ) -> list[HealthFinding]:
     """Findings for one zone; `sample` is the tracked demand window, if any."""
@@ -194,6 +202,7 @@ def evaluate_zone_health(
         now=now,
         stall_after_s=stall_after_s,
         min_delta_c=min_delta_c,
+        min_gap_c=min_gap_c,
     )
     if stalled:
         findings.append(stalled)
@@ -209,6 +218,7 @@ def evaluate_health(
     now: datetime,
     stall_after_s: float,
     min_delta_c: float,
+    min_gap_c: float,
     weak_lqi_percent: int,
 ) -> tuple[list[HealthFinding], dict[str, TempTrendSample]]:
     """Findings for every known zone, plus the refreshed trend samples."""
@@ -230,6 +240,7 @@ def evaluate_health(
                 now=now,
                 stall_after_s=stall_after_s,
                 min_delta_c=min_delta_c,
+                min_gap_c=min_gap_c,
                 weak_lqi_percent=weak_lqi_percent,
             )
         )
@@ -240,7 +251,8 @@ def zigbee_inventory(zigbee_raw: Any) -> dict[str, Any]:
     """Router/end-device census from `{prefix}/zigbee/devices`, for diagnostics.
 
     A reGATE mesh with no router has every thermostat talking straight to the
-    coordinator; a router is the repeater the installer added.
+    coordinator; a router is the repeater the installer added. IEEE addresses are
+    left out: diagnostics get pasted into issues, and `REDACT` already hides them.
     """
     devices: list[dict[str, Any]] = []
     if isinstance(zigbee_raw, list):
@@ -251,7 +263,6 @@ def zigbee_inventory(zigbee_raw: Any) -> dict[str, Any]:
             definition = info.get("definition") or {}
             devices.append(
                 {
-                    "ieee": str(device.get("deviceId") or info.get("ieee_address") or ""),
                     "type": info.get("type"),
                     "model": definition.get("model") if isinstance(definition, dict) else None,
                     "vendor": definition.get("vendor") if isinstance(definition, dict) else None,

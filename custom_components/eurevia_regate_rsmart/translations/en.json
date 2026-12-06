@@ -60,23 +60,23 @@
     },
     "zone_comm_lost": {
       "title": "{zone}: thermostat offline",
-      "description": "The reGATE no longer gets answers from the **{zone}** thermostat and has switched that zone to degraded mode (the hub's own log calls this *Perte de communication, mode dégradé actif*). The zone keeps the last setpoint it knows and ignores schedules. Check the thermostat's batteries, then its Zigbee link — a thermostat that drops repeatedly usually sits too far from the hub or from its repeater."
+      "description": "The reGATE gets no answer from the **{zone}** thermostat and reports that zone in degraded mode (its log: *Perte de communication, mode dégradé actif*). Check the thermostat's batteries first, then its Zigbee link — a thermostat that drops repeatedly usually sits too far from the hub or from the repeater it depends on."
     },
     "zone_not_authorized": {
       "title": "{zone}: zone not authorized",
-      "description": "The **{zone}** thermostat answers but the reGATE withholds operating authorization, so the zone will not heat or cool whatever setpoint you ask for. This is usually a central lock, an installer restriction, or a water circuit held off."
+      "description": "The **{zone}** thermostat answers, but the reGATE reports the zone as not authorized to operate, so it will not heat or cool whatever setpoint you ask for. Check the zone's authorization in the rSMART app."
     },
     "zone_battery_low": {
       "title": "{zone}: thermostat battery low",
-      "description": "The **{zone}** thermostat reports its battery as **{battery}**. Replace it before it drops off the Zigbee network and the zone falls back to degraded mode."
+      "description": "The **{zone}** thermostat reports its battery as **{battery}**. Replace it before it leaves the Zigbee network and the zone falls back to degraded mode."
     },
     "zone_link_weak": {
       "title": "{zone}: weak Zigbee link",
-      "description": "The **{zone}** thermostat holds only **{lqi}%** link quality to the reGATE. Expect dropouts and slow setpoint changes. Move the thermostat, or add a mains-powered Zigbee repeater between it and the hub."
+      "description": "The **{zone}** thermostat reports only **{lqi}%** link quality. Expect dropouts and slow setpoint changes. The hub reports the quality of the whole path, so the weak hop may be the repeater's own link to the reGATE rather than the thermostat's."
     },
     "zone_no_temp_move": {
       "title": "{zone}: temperature is not moving",
-      "description": "The **{zone}** zone has been calling for **{action}** for {minutes} minutes and its temperature went from {start_temp}°C to {temp}°C. The call is not reaching the terminal unit: check the water temperature, the zone's valve, and that the heat source is running."
+      "description": "The **{zone}** zone has been calling for {minutes} minutes with a setpoint of {setpoint}°C, and its temperature went from {start_temp}°C to {temp}°C. Check the terminal unit's water temperature, the zone's valve, and that the heat source is running."
     }
   },
   "exceptions": {
