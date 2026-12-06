@@ -12,6 +12,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity
 
 from .const import DOMAIN, SIGNAL_MQTT_CONNECTION_CHANGED, SIGNAL_ZONE_STATE_UPDATED, topic_hvac_set
+from .domain.thermostat_commands import thermostat_ieee
+from .domain.thermostat_device import thermostat_firmware
 from .exceptions import MqttNotConnected
 from .store import RegateStore, get_store
 
@@ -226,7 +228,7 @@ def bloc_cvc_device_info(entry: ConfigEntry) -> DeviceInfo:
 
 def zone_device_info(entry: ConfigEntry, zone_key: str, zone_cfg: dict) -> DeviceInfo:
     """Device registry entry for a climatic zone."""
-    return DeviceInfo(
+    info = DeviceInfo(
         identifiers={(DOMAIN, f"zone_{zone_key}")},
         name=zone_cfg.get("name") or zone_key,
         manufacturer="Eurevia",
@@ -234,6 +236,26 @@ def zone_device_info(entry: ConfigEntry, zone_key: str, zone_cfg: dict) -> Devic
         suggested_area=zone_cfg.get("area_id"),
         via_device=hub_identifier(entry),
     )
+    firmware = zone_thermostat_firmware(entry, zone_key)
+    if firmware:
+        info["sw_version"] = firmware
+    return info
+
+
+def zone_thermostat_firmware(entry: ConfigEntry, zone_key: str) -> str | None:
+    """The reSENS firmware serving this zone, from its own Zigbee topic.
+
+    Only this topic has it: `{prefix}/info` carries the hub's version and the
+    zone payload's `Version` is null. A zone read from the hub's embedded
+    sensor has no radio and so no version.
+    """
+    store = get_store(entry)
+    if not store:
+        return None
+    ieee = thermostat_ieee(store.zone_state.get(zone_key) or {})
+    if ieee is None:
+        return None
+    return thermostat_firmware(store.zigbee_device_state.get(ieee))
 
 
 def regate_system_device_info(entry: ConfigEntry) -> DeviceInfo:

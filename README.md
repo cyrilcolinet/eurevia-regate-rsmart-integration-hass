@@ -58,6 +58,7 @@ The [Eurevia reGATE](https://www.eurevia.com/rsmart/) hub (rSMART ecosystem) exp
 - **Terminal (Bloc CVC)** — water/air temperature, fan speed, valve command, PID config, … (`sensor`)
 - **Per zone** — humidity, battery, LQI, comms, firmware version, … (`sensor`)
 - **MQTT connectivity** diagnostic sensor on reGATE Hub (`sensor`)
+- **reSENS diagnostics** per zone — the thermostat's own firmware version and date on the zone's device page, plus its supply voltage and when it last spoke (`sensor`). Only its Zigbee topic carries these: the hub reports a null version for a thermostat
 - **Outdoor conditions and air quality** (reGATE Weather) — outdoor temperature, conditions, and the six pollutants plus two AQI indices the hub republishes (`sensor`). The town and country it also publishes are deliberately not exposed
 - **On-hub sensor board** (reGATE Sensors) — temperature, humidity, distance and ambient light read off the reGATE itself (`sensor`). A zone with no reSENS is read from this board, so these are its raw input; the distance and light readings appear nowhere else
 - **Hub log** — the reGATE's own error tally (`sensor`), where the brief thermostat drops are recorded
