@@ -18,6 +18,10 @@ class SetpointNumberSpec:
     unit: str
     step: float
     entity_category: EntityCategory | None = EntityCategory.CONFIG
+    # Room temperatures, the default. A key whose value is not a temperature
+    # needs its own range, or Home Assistant refuses every write.
+    min_value: float = 5.0
+    max_value: float = 35.0
 
 
 SETPOINT_NUMBER_SPECS: tuple[SetpointNumberSpec, ...] = (
@@ -42,8 +46,17 @@ SETPOINT_NUMBER_SPECS: tuple[SetpointNumberSpec, ...] = (
     SetpointNumberSpec(
         "Stp_Reduc_H", "stp_reduc_h", "zone_stp_reduc_h", UnitOfTemperature.CELSIUS, 0.5, None
     ),
+    # A calibration offset, not a temperature: it is normally negative, and the
+    # hub publishes no bounds for it. +/-5 K is wider than any sane correction.
     SetpointNumberSpec(
-        "Tmp_Offset", "tmp_offset", "zone_tmp_offset", UnitOfTemperature.CELSIUS, 0.1, None
+        "Tmp_Offset",
+        "tmp_offset",
+        "zone_tmp_offset",
+        UnitOfTemperature.CELSIUS,
+        0.1,
+        None,
+        min_value=-5.0,
+        max_value=5.0,
     ),
 )
 

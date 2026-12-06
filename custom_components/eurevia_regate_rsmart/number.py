@@ -66,7 +66,7 @@ class EureviaRegateZoneSetpointNumber(EureviaZoneEntity, NumberEntity):
             value = as_float(self._zone_state.get("Stp_Comf_Min"))
             if value is not None:
                 return value
-        return 5.0
+        return self._spec.min_value
 
     @property
     def native_max_value(self) -> float:
@@ -74,7 +74,7 @@ class EureviaRegateZoneSetpointNumber(EureviaZoneEntity, NumberEntity):
             value = as_float(self._zone_state.get("Stp_Comf_Max"))
             if value is not None:
                 return value
-        return 35.0
+        return self._spec.max_value
 
     async def async_set_native_value(self, value: float) -> None:
         hvac_id = self._store.zone_key_to_hvac_id.get(self._zone_key)
