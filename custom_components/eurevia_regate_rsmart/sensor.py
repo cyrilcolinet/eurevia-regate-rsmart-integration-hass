@@ -95,6 +95,7 @@ class EureviaRegateHubHealthSensor(EureviaRegateEntity, SensorEntity):
         self._attr_device_class = spec.device_class
         self._attr_native_unit_of_measurement = spec.unit
         self._attr_state_class = spec.state_class
+        self._attr_entity_registry_enabled_default = spec.enabled_by_default
         if spec.entity_category is not None:
             self._attr_entity_category = spec.entity_category
 
