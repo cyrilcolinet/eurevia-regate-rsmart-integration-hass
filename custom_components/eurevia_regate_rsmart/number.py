@@ -59,7 +59,7 @@ class EureviaRegateZoneSetpointNumber(EureviaZoneEntity, NumberEntity):
 
     @property
     def device_info(self):
-        return zone_device_info(self._zone_key, self._zone_cfg)
+        return zone_device_info(self._entry, self._zone_key, self._zone_cfg)
 
     @property
     def native_value(self) -> float | None:

@@ -145,15 +145,22 @@ async def async_publish_hvac_commands(
             raise MqttNotConnected() from err
 
 
-def bloc_cvc_device_info(entry: ConfigEntry) -> DeviceInfo:
-    """Device registry entry for the hydraulic terminal + global climate.
+def hub_identifier(entry: ConfigEntry) -> tuple[str, str]:
+    """The hub device every other device of this entry hangs off."""
+    return (DOMAIN, f"hub_{entry.entry_id}")
 
-    This is the reGATE hub's device page; firmware/serial (parsed from the
-    retained `{prefix}/info` payload) are surfaced here when known.
+
+def regate_hub_device_info(entry: ConfigEntry) -> DeviceInfo:
+    """Device registry entry for the reGATE box itself.
+
+    The root of the tree. Firmware, serial and model come from the retained
+    `{prefix}/info` payload and describe this box — they used to be shown on
+    the hydraulic terminal, which is a different thing that happens to be
+    wired to it.
     """
     info = DeviceInfo(
-        identifiers={(DOMAIN, f"bloc_cvc_{entry.entry_id}")},
-        name="Bloc CVC",
+        identifiers={hub_identifier(entry)},
+        name="reGATE Hub",
         manufacturer="Eurevia",
         model="reGATE rSMART",
     )
@@ -168,7 +175,29 @@ def bloc_cvc_device_info(entry: ConfigEntry) -> DeviceInfo:
     return info
 
 
-def zone_device_info(zone_key: str, zone_cfg: dict) -> DeviceInfo:
+def regate_zigbee_device_info(entry: ConfigEntry) -> DeviceInfo:
+    """Device registry entry for the hub's Zigbee coordinator."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"zigbee_{entry.entry_id}")},
+        name="reGATE Zigbee",
+        manufacturer="Eurevia",
+        model="reGATE rSMART",
+        via_device=hub_identifier(entry),
+    )
+
+
+def bloc_cvc_device_info(entry: ConfigEntry) -> DeviceInfo:
+    """Device registry entry for the hydraulic terminal + global climate."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"bloc_cvc_{entry.entry_id}")},
+        name="Bloc CVC",
+        manufacturer="Eurevia",
+        model="reGATE rSMART",
+        via_device=hub_identifier(entry),
+    )
+
+
+def zone_device_info(entry: ConfigEntry, zone_key: str, zone_cfg: dict) -> DeviceInfo:
     """Device registry entry for a climatic zone."""
     return DeviceInfo(
         identifiers={(DOMAIN, f"zone_{zone_key}")},
@@ -176,6 +205,7 @@ def zone_device_info(zone_key: str, zone_cfg: dict) -> DeviceInfo:
         manufacturer="Eurevia",
         model="reSENS / reGATE Zone",
         suggested_area=zone_cfg.get("area_id"),
+        via_device=hub_identifier(entry),
     )
 
 
@@ -186,6 +216,7 @@ def regate_system_device_info(entry: ConfigEntry) -> DeviceInfo:
         name="reGATE System",
         manufacturer="Eurevia",
         model="reGATE rSMART",
+        via_device=hub_identifier(entry),
     )
 
 
@@ -196,4 +227,5 @@ def regate_scheduler_device_info(entry: ConfigEntry) -> DeviceInfo:
         name="reGATE Scheduler",
         manufacturer="Eurevia",
         model="reGATE rSMART",
+        via_device=hub_identifier(entry),
     )

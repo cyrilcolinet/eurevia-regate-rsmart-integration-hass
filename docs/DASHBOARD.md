@@ -7,14 +7,18 @@ the topology lives in the attributes, which no built-in card renders.
 ## Zigbee mesh
 
 Draws the routing tree with a signal bar per thermostat, and a button to rescan.
-Replace `bloc_cvc` if your Bloc CVC device was renamed.
+These ids are what a fresh install creates. An install that predates the
+device split keeps its old `bloc_cvc_*` ids — Home Assistant assigns an
+entity id once and never revisits it — so read them off the entity rather
+than trusting the prefix, and replace `regate_zigbee` if you renamed the
+device.
 
 ````yaml
 type: vertical-stack
 cards:
   - type: markdown
     content: |
-      {%- set s = 'sensor.bloc_cvc_repeteurs_zigbee' -%}
+      {%- set s = 'sensor.regate_zigbee_repeteurs' -%}
       {%- set zones = state_attr(s, 'zones') or {} -%}
       {%- set dead = state_attr(s, 'unreachable') or [] -%}
       {%- set lines = namespace(out=['reGATE (coordinateur)']) -%}
@@ -34,7 +38,7 @@ cards:
       ```
       **{{ states(s) }}** répéteur · **{{ state_attr(s, 'device_count') }}** appareils{% if dead %} · **{{ dead | count }}** injoignable{% endif %} · scan {{ (state_attr(s, 'scanned_at') | as_datetime | as_local).strftime('%d/%m %H:%M') if state_attr(s, 'scanned_at') else 'jamais' }}
   - type: button
-    entity: button.bloc_cvc_analyser_le_maillage_zigbee
+    entity: button.regate_zigbee_analyser_le_maillage
     name: Analyser le maillage
     icon: mdi:lan-pending
     show_state: false

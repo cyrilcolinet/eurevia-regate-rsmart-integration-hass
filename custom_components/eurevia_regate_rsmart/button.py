@@ -28,7 +28,7 @@ from .domain.thermostat_commands import (
 from .entity import (
     EureviaRegateEntity,
     EureviaZoneEntity,
-    bloc_cvc_device_info,
+    regate_zigbee_device_info,
     zone_device_info,
 )
 from .exceptions import MqttNotConnected
@@ -52,7 +52,7 @@ class EureviaRegateZigbeeScanButton(EureviaRegateEntity, ButtonEntity):
 
     @property
     def device_info(self):
-        return bloc_cvc_device_info(self._entry)
+        return regate_zigbee_device_info(self._entry)
 
     async def async_press(self) -> None:
         store = self._store
@@ -88,7 +88,7 @@ class EureviaRegateThermostatCommandButton(EureviaZoneEntity, ButtonEntity):
 
     @property
     def device_info(self):
-        return zone_device_info(self._zone_key, self._zone_cfg)
+        return zone_device_info(self._entry, self._zone_key, self._zone_cfg)
 
     async def async_press(self) -> None:
         ieee = thermostat_ieee(self._zone_state)

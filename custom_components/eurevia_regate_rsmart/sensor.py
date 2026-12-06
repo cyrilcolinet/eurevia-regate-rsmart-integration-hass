@@ -31,7 +31,14 @@ from .domain.field_registry import FieldSensorSpec
 from .domain.hub_health import hub_health_specs
 from .domain.hub_log import parse_hub_log, summarize_hub_log
 from .domain.zigbee_mesh import zone_mesh_links
-from .entity import EureviaRegateEntity, EureviaZoneEntity, bloc_cvc_device_info, zone_device_info
+from .entity import (
+    EureviaRegateEntity,
+    EureviaZoneEntity,
+    bloc_cvc_device_info,
+    regate_hub_device_info,
+    regate_zigbee_device_info,
+    zone_device_info,
+)
 from .platforms import setup_dynamic_entities, zone_keys_from_store
 from .store import get_store
 
@@ -55,7 +62,7 @@ class EureviaRegateConnectivitySensor(EureviaRegateEntity, SensorEntity):
 
     @property
     def device_info(self):
-        return bloc_cvc_device_info(self._entry)
+        return regate_hub_device_info(self._entry)
 
     @property
     def native_value(self) -> str:
@@ -93,7 +100,7 @@ class EureviaRegateHubHealthSensor(EureviaRegateEntity, SensorEntity):
 
     @property
     def device_info(self):
-        return bloc_cvc_device_info(self._entry)
+        return regate_hub_device_info(self._entry)
 
     @property
     def native_value(self):
@@ -135,7 +142,7 @@ class EureviaRegateHubLogSensor(EureviaRegateEntity, SensorEntity):
 
     @property
     def device_info(self):
-        return bloc_cvc_device_info(self._entry)
+        return regate_hub_device_info(self._entry)
 
     def _summary(self) -> dict[str, Any]:
         return summarize_hub_log(parse_hub_log(self._store.hub_log))
@@ -182,7 +189,7 @@ class EureviaRegateZigbeeMeshSensor(EureviaRegateEntity, SensorEntity):
 
     @property
     def device_info(self):
-        return bloc_cvc_device_info(self._entry)
+        return regate_zigbee_device_info(self._entry)
 
     @property
     def native_value(self) -> int | None:
@@ -306,7 +313,7 @@ class EureviaRegateZoneSensor(EureviaZoneEntity, SensorEntity):
 
     @property
     def device_info(self):
-        return zone_device_info(self._zone_key, self._zone_cfg)
+        return zone_device_info(self._entry, self._zone_key, self._zone_cfg)
 
     @property
     def native_value(self):
