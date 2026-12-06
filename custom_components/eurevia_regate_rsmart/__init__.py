@@ -24,6 +24,7 @@ from .const import (
     CONF_USERNAME,
     CONF_ZONES,
     DOMAIN,
+    EMBEDDED_PUSH_INTERVAL_S,
     HEALTH_STALL_AFTER_S,
     HEALTH_STALL_MIN_DELTA_C,
     HEALTH_STALL_MIN_GAP_C,
@@ -34,6 +35,7 @@ from .const import (
     MQTT_STALE_CHECK_INTERVAL_S,
     MQTT_STALE_THRESHOLD_S,
     SIGNAL_DISCOVERY_UPDATED,
+    SIGNAL_EMBEDDED_UPDATED,
     SIGNAL_HUB_HEALTH_UPDATED,
     SIGNAL_HUB_LOG_UPDATED,
     SIGNAL_HVAC_DEVICE_STATE_UPDATED,
@@ -45,6 +47,7 @@ from .const import (
     diagnostic_topics,
     parse_hub_info,
     parse_hvac_device_id,
+    topic_embedded_device,
     topic_global_health,
     topic_hub_log,
     topic_hvac_devices,
@@ -316,6 +319,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
                     async_dispatcher_send(hass, f"{SIGNAL_HUB_HEALTH_UPDATED}_{entry.entry_id}")
             return
 
+        if topic == topic_embedded_device(prefix):
+            try:
+                data = json.loads(text)
+            except json.JSONDecodeError:
+                _LOGGER.debug("Invalid JSON on topic=%s", topic)
+                return
+            if isinstance(data, dict):
+                store.embedded = data
+                now = datetime.now(UTC)
+                pushed_at = store.embedded_pushed_at
+                if (
+                    pushed_at is None
+                    or (now - pushed_at).total_seconds() >= EMBEDDED_PUSH_INTERVAL_S
+                ):
+                    store.embedded_pushed_at = now
+                    async_dispatcher_send(hass, f"{SIGNAL_EMBEDDED_UPDATED}_{entry.entry_id}")
+            return
+
         if topic == topic_hvac_root(prefix):
             try:
                 data = json.loads(text)
@@ -456,6 +477,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
         await client.subscribe(topic_info(prefix))
         await client.subscribe(topic_hub_log(prefix))
         await client.subscribe(topic_global_health(prefix))
+        await client.subscribe(topic_embedded_device(prefix))
         await client.subscribe(topic_hvac_root(prefix))
         await client.subscribe(Z2M_NETWORKMAP_RESPONSE_TOPIC)
         await client.subscribe(topic_zones(prefix))

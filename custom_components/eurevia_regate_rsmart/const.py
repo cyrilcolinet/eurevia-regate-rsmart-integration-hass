@@ -30,12 +30,16 @@ SIGNAL_DISCOVERY_UPDATED = f"{DOMAIN}_discovery_updated"
 SIGNAL_MQTT_CONNECTION_CHANGED = f"{DOMAIN}_mqtt_connection_changed"
 SIGNAL_HUB_LOG_UPDATED = f"{DOMAIN}_hub_log_updated"
 SIGNAL_HUB_HEALTH_UPDATED = f"{DOMAIN}_hub_health_updated"
+SIGNAL_EMBEDDED_UPDATED = f"{DOMAIN}_embedded_updated"
 SIGNAL_ZIGBEE_MESH_UPDATED = f"{DOMAIN}_zigbee_mesh_updated"
 
 # The hub publishes its vitals every ~10 s (measured). Load, RAM and CPU
 # temperature move on every tick, so pushing each one would triple the state
 # writes of these eight diagnostic sensors for no diagnostic gain.
 HUB_HEALTH_PUSH_INTERVAL_S = 60
+# The board publishes every ~6 s. A room temperature does not need that, and
+# four entities writing state ten times a minute each is noise in the recorder.
+EMBEDDED_PUSH_INTERVAL_S = 60
 
 MQTT_DISCONNECTED_REPAIR_DELAY_S = 600
 MQTT_STALE_THRESHOLD_S = 900
@@ -74,14 +78,17 @@ def topic_hvac_root(prefix: str) -> str:
 def diagnostic_topics(prefix: str) -> frozenset[str]:
     """Topics that say nothing about the HVAC flow still running.
 
-    The hub's watchdog publishes its vitals every few seconds, and the log and
-    the mesh answer come from elsewhere too. Letting any of them refresh the
-    liveness stamp would mean the stale check can never fire again.
+    The hub's watchdog publishes its vitals every few seconds, its sensor board
+    every six, and the log and the mesh answer come from elsewhere too. Letting
+    any of them refresh the liveness stamp would mean the stale check can never
+    fire again — the board in particular keeps talking while the HVAC subtree
+    goes quiet, which is exactly the state worth reporting.
     """
     return frozenset(
         {
             topic_global_health(prefix),
             topic_hub_log(prefix),
+            topic_embedded_device(prefix),
             Z2M_NETWORKMAP_RESPONSE_TOPIC,
         }
     )
@@ -93,6 +100,16 @@ def topic_zones(prefix: str) -> str:
 
 def topic_info(prefix: str) -> str:
     return f"{prefix}/info"
+
+
+def topic_embedded_device(prefix: str) -> str:
+    """`{prefix}/embedded/devices/0` — the hub's own sensor board.
+
+    The id is spelled out rather than subscribed with a wildcard: there is one
+    board per hub, `exposes` and the zone `devices` list both name it `0`, and
+    an exact topic is what `diagnostic_topics` can match.
+    """
+    return f"{prefix}/embedded/devices/0"
 
 
 def topic_zigbee_device_set(prefix: str, ieee: str) -> str:

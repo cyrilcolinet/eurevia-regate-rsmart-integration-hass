@@ -14,6 +14,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import (
     DOMAIN,
     SIGNAL_DISCOVERY_UPDATED,
+    SIGNAL_EMBEDDED_UPDATED,
     SIGNAL_HUB_HEALTH_UPDATED,
     SIGNAL_HUB_LOG_UPDATED,
     SIGNAL_HVAC_DEVICE_STATE_UPDATED,
@@ -22,6 +23,7 @@ from .const import (
     SIGNAL_ZONES_UPDATED,
 )
 from .domain import resolve_terminal_state
+from .domain.embedded_sensors import embedded_sensor_specs
 from .domain.entity_discovery import (
     terminal_sensor_specs_for_discovery,
     zone_entity_cache_key,
@@ -36,6 +38,7 @@ from .entity import (
     EureviaZoneEntity,
     bloc_cvc_device_info,
     regate_hub_device_info,
+    regate_sensors_device_info,
     regate_zigbee_device_info,
     zone_device_info,
 )
@@ -122,6 +125,59 @@ class EureviaRegateHubHealthSensor(EureviaRegateEntity, SensorEntity):
         if self._health_unsub:
             self._health_unsub()
             self._health_unsub = None
+        await super().async_will_remove_from_hass()
+
+
+class EureviaRegateEmbeddedSensor(EureviaRegateEntity, SensorEntity):
+    """One reading of the hub's own sensor board, from `{prefix}/embedded/devices/0`."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        entry_id: str,
+        spec: FieldSensorSpec,
+    ) -> None:
+        super().__init__(hass, entry, entry_id)
+        self._spec = spec
+        self._embedded_unsub = None
+        self._attr_unique_id = f"{DOMAIN}_{entry.entry_id}_{spec.suffix}"
+        self._attr_translation_key = spec.translation_key
+        self._attr_device_class = spec.device_class
+        self._attr_native_unit_of_measurement = spec.unit
+        self._attr_state_class = spec.state_class
+        self._attr_entity_registry_enabled_default = spec.enabled_by_default
+        if spec.entity_category is not None:
+            self._attr_entity_category = spec.entity_category
+
+    @property
+    def device_info(self):
+        return regate_sensors_device_info(self._entry)
+
+    @property
+    def native_value(self):
+        state = self._store.embedded
+        if self._spec.value_fn:
+            return self._spec.value_fn(state)
+        return state.get(self._spec.mqtt_key)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+
+        @callback
+        def _updated() -> None:
+            self.async_write_ha_state()
+
+        self._embedded_unsub = async_dispatcher_connect(
+            self.hass,
+            f"{SIGNAL_EMBEDDED_UPDATED}_{self._entry_id}",
+            _updated,
+        )
+
+    async def async_will_remove_from_hass(self) -> None:
+        if self._embedded_unsub:
+            self._embedded_unsub()
+            self._embedded_unsub = None
         await super().async_will_remove_from_hass()
 
 
@@ -331,6 +387,7 @@ async def async_setup_entry(
     store = get_store(entry)
     added_terminal = store.added("terminal_sensor")
     added_hub_health = store.added("hub_health_sensor")
+    added_embedded = store.added("embedded_sensor")
     added_zone = store.added("zone_sensor")
 
     def build_connectivity() -> list[SensorEntity]:
@@ -350,6 +407,15 @@ async def async_setup_entry(
                 continue
             entities.append(EureviaRegateHubHealthSensor(hass, entry, entry.entry_id, spec))
             added_hub_health.add(spec.suffix)
+        return entities
+
+    def build_embedded_entities() -> list[SensorEntity]:
+        entities: list[SensorEntity] = []
+        for spec in embedded_sensor_specs(store.embedded):
+            if spec.suffix in added_embedded:
+                continue
+            entities.append(EureviaRegateEmbeddedSensor(hass, entry, entry.entry_id, spec))
+            added_embedded.add(spec.suffix)
         return entities
 
     def build_terminal_entities() -> list[SensorEntity]:
@@ -385,6 +451,7 @@ async def async_setup_entry(
         return (
             build_connectivity()
             + build_hub_health_entities()
+            + build_embedded_entities()
             + build_terminal_entities()
             + build_zone_entities()
         )
@@ -399,5 +466,6 @@ async def async_setup_entry(
             SIGNAL_DISCOVERY_UPDATED,
             SIGNAL_MQTT_CONNECTION_CHANGED,
             SIGNAL_HUB_HEALTH_UPDATED,
+            SIGNAL_EMBEDDED_UPDATED,
         ),
     )

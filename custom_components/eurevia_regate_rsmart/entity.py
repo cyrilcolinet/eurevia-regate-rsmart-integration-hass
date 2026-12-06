@@ -186,6 +186,22 @@ def regate_zigbee_device_info(entry: ConfigEntry) -> DeviceInfo:
     )
 
 
+def regate_sensors_device_info(entry: ConfigEntry) -> DeviceInfo:
+    """Device registry entry for the hub's own sensor board.
+
+    Its own device rather than rows on the zone it feeds: a zone reading this
+    board is configuration the hub can change, and `dist` and `light` belong to
+    no zone at all.
+    """
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"sensors_{entry.entry_id}")},
+        name="reGATE Sensors",
+        manufacturer="Eurevia",
+        model="reGATE rSMART",
+        via_device=hub_identifier(entry),
+    )
+
+
 def bloc_cvc_device_info(entry: ConfigEntry) -> DeviceInfo:
     """Device registry entry for the hydraulic terminal + global climate."""
     return DeviceInfo(
