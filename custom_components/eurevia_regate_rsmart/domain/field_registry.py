@@ -215,14 +215,14 @@ TERMINAL_FIELD_SPECS: tuple[FieldSensorSpec, ...] = (
         "Absence_Detection_Timer",
         "absence_detection_timer",
         "terminal_absence_detection_timer",
-        unit=UnitOfTime.MINUTES,
+        unit=UnitOfTime.MILLISECONDS,
         value_fn=lambda s: as_int(s.get("Absence_Detection_Timer")),
     ),
     FieldSensorSpec(
         "Presence_Detection_Timer",
         "presence_detection_timer",
         "terminal_presence_detection_timer",
-        unit=UnitOfTime.MINUTES,
+        unit=UnitOfTime.MILLISECONDS,
         value_fn=lambda s: as_int(s.get("Presence_Detection_Timer")),
     ),
     FieldSensorSpec(
@@ -235,14 +235,14 @@ TERMINAL_FIELD_SPECS: tuple[FieldSensorSpec, ...] = (
         "Window_Open_Timer",
         "window_open_timer",
         "terminal_window_open_timer",
-        unit=UnitOfTime.MINUTES,
+        unit=UnitOfTime.MILLISECONDS,
         value_fn=lambda s: as_int(s.get("Window_Open_Timer")),
     ),
     FieldSensorSpec(
         "Window_Close_Timer",
         "window_close_timer",
         "terminal_window_close_timer",
-        unit=UnitOfTime.MINUTES,
+        unit=UnitOfTime.MILLISECONDS,
         value_fn=lambda s: as_int(s.get("Window_Close_Timer")),
     ),
     FieldSensorSpec(
