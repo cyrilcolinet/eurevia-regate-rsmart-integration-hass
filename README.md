@@ -126,6 +126,7 @@ Download a [release](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integ
 - 📋 [Supported devices & entities](docs/SUPPORTED_DEVICES.md)
 - 🗺️ [Roadmap](docs/ROADMAP.md)
 - ⚠️ [Disclaimer — unofficial project](docs/DISCLAIMER.md)
+- 🧩 [Dashboard cards](docs/DASHBOARD.md)
 - 📡 [MQTT protocol](docs/MQTT.md)
 - 📊 [Device telemetry (opt-in)](docs/TELEMETRY.md)
 - 🛠️ [Development](docs/DEVELOPMENT.md)
