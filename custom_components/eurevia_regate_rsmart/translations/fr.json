@@ -290,6 +290,9 @@
       "scheduler_night": { "name": "Heure début nuit" },
       "scheduler_setpoint": { "name": "Consigne planification" },
       "scheduler_hysteresis": { "name": "Hystérésis planification" }
+    },
+    "switch": {
+      "thermostat_override": { "name": "Forçage du thermostat" }
     }
   }
 }
