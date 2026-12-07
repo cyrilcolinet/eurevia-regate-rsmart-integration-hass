@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.8.0...v1.9.0) (2026-12-07)
+
+
+### Features
+
+* **switch:** add per-zone thermostat override ([d399659](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/d399659698104ba49e3088e51fc018018a75d8aa))
+
 ## [1.8.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.7.0...v1.8.0) (2026-12-06)
 
 
