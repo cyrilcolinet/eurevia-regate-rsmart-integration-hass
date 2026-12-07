@@ -290,6 +290,9 @@
       "scheduler_night": { "name": "Night start hour" },
       "scheduler_setpoint": { "name": "Schedule setpoint" },
       "scheduler_hysteresis": { "name": "Schedule hysteresis" }
+    },
+    "switch": {
+      "thermostat_override": { "name": "Thermostat override" }
     }
   }
 }

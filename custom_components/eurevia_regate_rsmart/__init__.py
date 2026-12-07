@@ -97,6 +97,7 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.FAN,
     Platform.NUMBER,
+    Platform.SWITCH,
 ]
 
 
