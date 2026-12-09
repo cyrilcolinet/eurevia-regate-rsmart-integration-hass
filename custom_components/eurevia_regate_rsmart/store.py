@@ -8,6 +8,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 
+from .const import READ_ONLY_FROM_HUB_VERSION, hub_version_at_least
 from .domain.capabilities import HvacDiscovery, discover_hvac_devices
 from .domain.system_registry import SYSTEM_MODE_COOL
 from .domain.thermostat_health import TempTrendSample
@@ -73,6 +74,16 @@ class RegateStore:
     def cooling_supported(self) -> bool:
         """Whether this installation can cool (reversible PAC or manual override)."""
         return self.pac_handler or self.cooling_option
+
+    @property
+    def writes_blocked(self) -> bool:
+        """Commands are held back on a hub firmware whose write path is unverified.
+
+        Hub 4.1 moved the device topics (`hvac/devices/units/1`, `zones/02`).
+        Reading them is confirmed; where it expects commands is not, and a
+        `/set` on the wrong path is either ignored or, worse, misread.
+        """
+        return hub_version_at_least(self.hub_sw_version, READ_ONLY_FROM_HUB_VERSION)
 
     @property
     def cooling_active(self) -> bool:
