@@ -55,6 +55,7 @@ The [Eurevia reGATE](https://www.eurevia.com/rsmart/) hub (rSMART ecosystem) exp
 - **Per-zone thermostat** — comfort / eco / reduced presets, target temperature, min/max limits, writable setpoints (`number`), and a heating / idle indicator so a served zone is told apart from a satisfied one
 - **Thermostat reboot and calibration** — two buttons per zone whose reSENS has a paired radio (`button`)
 - **Thermostat override** — one switch per zone: on, the zone mode set from Home Assistant wins over what the thermostat reports, for a thermostat too slow to apply a command before the hub copies its old mode back (`switch`)
+- **Airflow per zone** — whether the terminal is blowing into the zone, read from the outlet ducted to it (`sensor`). The hub has one fan for every zone, so there is no per-zone flow rate
 - **Air purifier** on the hydraulic terminal — auto / mini / moyen / maxi presets (`fan`)
 - **Terminal (Bloc CVC)** — water/air temperature, fan speed, valve command, PID config, … (`sensor`)
 - **Per zone** — humidity, battery, LQI, comms, firmware version, … (`sensor`)

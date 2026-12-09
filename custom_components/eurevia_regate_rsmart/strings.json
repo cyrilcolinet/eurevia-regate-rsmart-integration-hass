@@ -266,6 +266,7 @@
       "zone_water_auth": { "name": "Water authorized" },
       "zone_operating_auth": { "name": "Operating authorized" },
       "zone_demand": { "name": "Demand" },
+      "zone_damper_open": { "name": "Airflow damper open" },
       "zone_sw_version": { "name": "Firmware version" },
       "zone_lqi_date": { "name": "LQI timestamp" }
     },

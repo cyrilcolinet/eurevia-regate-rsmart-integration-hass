@@ -25,6 +25,7 @@ from .const import (
     SIGNAL_ZONES_UPDATED,
 )
 from .domain import resolve_terminal_state
+from .domain.airflow import zone_damper_open
 from .domain.embedded_sensors import embedded_sensor_specs
 from .domain.entity_discovery import (
     terminal_sensor_specs_for_discovery,
@@ -497,6 +498,51 @@ class EureviaRegateZoneSensor(EureviaZoneEntity, SensorEntity):
         return self._zone_state.get(self._spec.mqtt_key)
 
 
+class EureviaRegateZoneDamperSensor(EureviaZoneEntity, SensorEntity):
+    """Whether the terminal is blowing into this zone: its outlet is commanded open."""
+
+    _attr_translation_key = "zone_damper_open"
+
+    def __init__(
+        self, hass: HomeAssistant, entry: ConfigEntry, entry_id: str, zone_key: str
+    ) -> None:
+        super().__init__(hass, entry, entry_id, zone_key)
+        self._hvac_unsub = None
+        self._attr_unique_id = f"{DOMAIN}_{entry.entry_id}_zone_{zone_key}_damper_open"
+
+    @property
+    def device_info(self):
+        return zone_device_info(self._entry, self._zone_key, self._zone_cfg)
+
+    @property
+    def native_value(self) -> bool | None:
+        discovery = self._store.discovery
+        ids = discovery.terminal_read_ids if discovery else ()
+        terminals = [self._store.hvac_raw.get(i) or {} for i in ids]
+        return zone_damper_open(self._zone_state, terminals)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+
+        @callback
+        def _updated(device_id: str) -> None:
+            discovery = self._store.discovery
+            if discovery and device_id in discovery.terminal_read_ids:
+                self.async_write_ha_state()
+
+        self._hvac_unsub = async_dispatcher_connect(
+            self.hass,
+            f"{SIGNAL_HVAC_DEVICE_STATE_UPDATED}_{self._entry_id}",
+            _updated,
+        )
+
+    async def async_will_remove_from_hass(self) -> None:
+        if self._hvac_unsub:
+            self._hvac_unsub()
+            self._hvac_unsub = None
+        await super().async_will_remove_from_hass()
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -574,6 +620,17 @@ async def async_setup_entry(
                     EureviaRegateZoneSensor(hass, entry, entry.entry_id, zone_key, spec)
                 )
                 added_zone.add(entity_key)
+            damper_key = zone_entity_cache_key(zone_key, "damper_open")
+            if (
+                discovery
+                and discovery.has_terminal
+                and "Channels" in zone_state
+                and damper_key not in added_zone
+            ):
+                entities.append(
+                    EureviaRegateZoneDamperSensor(hass, entry, entry.entry_id, zone_key)
+                )
+                added_zone.add(damper_key)
         return entities
 
     def build_thermostat_device_entities() -> list[SensorEntity]:
