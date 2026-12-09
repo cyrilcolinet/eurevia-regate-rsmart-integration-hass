@@ -101,6 +101,9 @@
     },
     "mqtt_no_device": {
       "message": "Aucun équipement HVAC mappé pour cette commande."
+    },
+    "hub_firmware_read_only": {
+      "message": "Ce firmware reGATE (4.1 ou plus) a changé son organisation MQTT. L'intégration le lit mais n'envoie plus de commande tant que les nouveaux topics de commande ne sont pas confirmés."
     }
   },
   "options": {

@@ -159,19 +159,56 @@ def topic_zigbee_devices(prefix: str) -> str:
 
 
 def topic_hvac_devices(prefix: str) -> str:
-    return f"{prefix}/hvac/devices/+"
+    """Every HVAC device payload, whatever the hub firmware's layout.
+
+    Up to 4.0 each device sat one level down (`devices/10`, `devices/101`).
+    From 4.1 the units and zones moved one level deeper (`devices/units/1`,
+    `devices/zones/02`) while `devices/pac` and `devices/ecs` stayed flat, so
+    a `+` filter only ever delivers the system and the scheduler.
+    """
+    return f"{prefix}/hvac/devices/#"
 
 
 def topic_hvac_set(prefix: str, hvac_device_id: str) -> str:
     return f"{prefix}/hvac/devices/{hvac_device_id}/set"
 
 
+# Groups a 4.1+ hub nests its device payloads under, e.g. `devices/units/1`.
+HVAC_DEVICE_GROUPS = ("units", "zones")
+
+
 def parse_hvac_device_id(topic: str, prefix: str) -> str | None:
-    """Extract HVAC device id from `{prefix}/hvac/devices/{id}` (not `/set`)."""
+    """Extract the HVAC device id from a device state topic.
+
+    `{prefix}/hvac/devices/10` → `"10"` (4.0 and earlier),
+    `{prefix}/hvac/devices/pac` → `"pac"`, `{prefix}/hvac/devices/units/1` →
+    `"units/1"` (4.1+). Command topics (`/set`) and the per-outlet
+    `units/N/channels/M` settings are not device states and yield None.
+    """
     base = f"{prefix}/hvac/devices/"
-    if not topic.startswith(base) or topic.endswith("/set"):
+    if not topic.startswith(base):
         return None
-    return topic[len(base) :]
+    parts = topic[len(base) :].split("/")
+    if not all(parts) or parts[-1] == "set":
+        return None
+    if len(parts) == 1:
+        return parts[0]
+    if len(parts) == 2 and parts[0] in HVAC_DEVICE_GROUPS:
+        return f"{parts[0]}/{parts[1]}"
+    return None
+
+
+def hvac_unit_index(device_id: str) -> int | None:
+    """Unit number of a 4.1+ terminal id (`"units/2"` → 2), else None."""
+    group, _, index = device_id.partition("/")
+    if group != "units" or not index.isdigit():
+        return None
+    return int(index)
+
+
+def is_nested_hvac_id(device_id: str) -> bool:
+    """True for a 4.1+ grouped id (`units/1`, `zones/02`)."""
+    return "/" in device_id
 
 
 def parse_hub_info(payload: Any) -> tuple[str | None, str | None, str | None]:
@@ -191,3 +228,21 @@ def parse_hub_info(payload: Any) -> tuple[str | None, str | None, str | None]:
         return value.strip() or None
 
     return _clean("versionSw"), _clean("uid"), _clean("model")
+
+
+# First hub firmware whose command topics have not been checked against a live
+# box: the integration stays read-only from there until they are.
+READ_ONLY_FROM_HUB_VERSION = (4, 1)
+
+
+def hub_version_at_least(version: str | None, minimum: tuple[int, ...]) -> bool:
+    """Compare a `versionSw` like `"4.1.5"` with a minimum; unknown is False."""
+    if not version:
+        return False
+    parts: list[int] = []
+    for chunk in version.split("."):
+        digits = "".join(ch for ch in chunk if ch.isdigit())
+        if not digits:
+            break
+        parts.append(int(digits))
+    return bool(parts) and tuple(parts[: len(minimum)]) >= minimum

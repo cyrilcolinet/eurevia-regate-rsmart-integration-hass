@@ -58,6 +58,7 @@ def _flow(repairs, store):
 def _store(connected=True, th_id=IEEE):
     return SimpleNamespace(
         client=SimpleNamespace(publish=AsyncMock()),
+        writes_blocked=False,
         mqtt_connected=connected,
         prefix="local",
         zone_state={"chambre": {"Th_ID": th_id}},

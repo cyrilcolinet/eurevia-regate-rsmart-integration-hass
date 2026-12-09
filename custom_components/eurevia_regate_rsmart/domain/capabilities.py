@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from enum import Flag, auto
 from typing import Any
 
+from ..lib.conversion import as_int
 from .mapping import is_thermostat_hvac_payload
 
 TERMINAL_SIGNATURE_KEYS = frozenset(
@@ -64,9 +65,20 @@ def _device_sort_key(device_id: str) -> tuple[int, str]:
         return (1, device_id)
 
 
+def is_unwired_terminal_slot(payload: dict[str, Any]) -> bool:
+    """A terminal slot the installer never wired: it reports no outlet.
+
+    A 4.1+ hub publishes all five `units/N`, configured or not; the spare
+    ones carry the full terminal key set with `Channels: 0`.
+    """
+    return "Assembly" in payload and as_int(payload.get("Channels")) == 0
+
+
 def classify_hvac_payload(device_id: str, payload: dict[str, Any]) -> HvacDeviceProfile:
     keys = frozenset(payload.keys())
     roles = HvacRole.NONE
+    if is_unwired_terminal_slot(payload):
+        return HvacDeviceProfile(device_id=device_id, roles=roles, keys=keys)
 
     if is_thermostat_hvac_payload(payload):
         roles |= HvacRole.THERMOSTAT
