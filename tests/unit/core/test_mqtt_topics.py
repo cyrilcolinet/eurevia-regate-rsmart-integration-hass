@@ -20,7 +20,7 @@ from eurevia_regate_rsmart.const import (
 def test_topic_helpers_use_prefix():
     assert topic_zones("local") == "local/zones"
     assert topic_zigbee_devices("local") == "local/zigbee/devices"
-    assert topic_hvac_devices("local") == "local/hvac/devices/+"
+    assert topic_hvac_devices("local") == "local/hvac/devices/#"
     assert topic_hvac_set("local", "10") == "local/hvac/devices/10/set"
     assert topic_info("local") == "local/info"
     assert topic_hub_log("local") == "local/logs"
