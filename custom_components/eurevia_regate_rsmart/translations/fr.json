@@ -266,6 +266,7 @@
       "zone_water_auth": { "name": "Eau autorisée" },
       "zone_operating_auth": { "name": "Fonctionnement autorisé" },
       "zone_demand": { "name": "Demande" },
+      "zone_damper_open": { "name": "Volet de soufflage ouvert" },
       "zone_sw_version": { "name": "Version firmware" },
       "zone_lqi_date": { "name": "Horodatage LQI" }
     },
