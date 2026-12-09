@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.9.0...v1.10.0) (2026-12-09)
+
+
+### Features
+
+* **sensor:** show whether each zone is being blown into ([ca11b24](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/ca11b24579c70a829f917161cc0deaebb52e8276))
+
 ## [1.9.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.8.0...v1.9.0) (2026-12-07)
 
 
