@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.10.1](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.10.0...v1.10.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **climate:** read heat/cool from mode, not PAC ([f6ea1bc](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/f6ea1bc15c2f0e30897f8d8e40d580c1cd3f9c7e))
+* **config:** follow hub IP changes on DHCP discovery ([b595224](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/b595224b08032ff938688f9c448ebeace9ceaef3))
+
 ## [1.10.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.9.0...v1.10.0) (2026-12-09)
 
 
