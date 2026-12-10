@@ -9,7 +9,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 
 from .domain.capabilities import HvacDiscovery, discover_hvac_devices
-from .domain.system_registry import COOLING_PAC_VALUE
+from .domain.system_registry import SYSTEM_MODE_COOL
 from .domain.thermostat_health import TempTrendSample
 from .domain.zigbee_mesh import MeshSnapshot
 from .lib.conversion import as_int
@@ -73,12 +73,20 @@ class RegateStore:
 
     @property
     def cooling_active(self) -> bool:
-        """Current heat/cool axis, read back from the system device PAC value."""
+        """Whether the hub runs in cooling: device 0 `Mode_FB`, else `Mode`, equals 3.
+
+        `Mode_FB` is the effective mode (it resolves Auto to heat or cool) but lags
+        about a minute; `Mode` is the tablet selection. `PAC` stays constant across
+        seasons on reversible hubs, so it is not read here (issue #28).
+        """
         system_id = self.discovery.system_id
         if not system_id:
             return False
         payload = self.hvac_raw.get(system_id) or {}
-        return as_int(payload.get("PAC")) == COOLING_PAC_VALUE
+        mode = payload.get("Mode_FB")
+        if mode is None:
+            mode = payload.get("Mode")
+        return as_int(mode) == SYSTEM_MODE_COOL
 
 
 def cancel_scheduled_checks(store: RegateStore) -> None:

@@ -13,7 +13,7 @@ from eurevia_regate_rsmart.domain.setpoints import (
 
 # Real Séjour payload (wired thermostat, room warmer than setpoint): the old
 # temperature heuristic mislabelled this "cool"; the axis now comes from the
-# system PAC value, not Tmp vs Stp_Comf.
+# system mode, not Tmp vs Stp_Comf.
 SEJOUR = {"Mode": MODE_ECO, "Demand": False, "Tmp": 21.6, "Stp_Comf": 21.0}
 
 

@@ -286,7 +286,7 @@
       "zone_stp_reduc_h": { "name": "Reduced heating" },
       "zone_tmp_offset": { "name": "Temperature offset" },
       "system_heating_mode": { "name": "Heating mode" },
-      "system_pac": { "name": "PAC / cooling" },
+      "system_pac": { "name": "PAC" },
       "system_mode": { "name": "System mode" },
       "scheduler_day": { "name": "Day start hour" },
       "scheduler_night": { "name": "Night start hour" },
