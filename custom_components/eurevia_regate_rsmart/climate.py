@@ -387,15 +387,14 @@ class EureviaRegateGlobalClimate(EureviaRegateEntity, ClimateEntity):
         if action == "off":
             await self._publish_all({"Mode": MODE_OFF})
             return
-        if action in ("heat", "cool", "heat_cool"):
-            payload = {"Mode": MODE_COMFORT}
-            for zone_key, hvac_id in sorted(self._store.zone_key_to_hvac_id.items()):
-                if not hvac_id:
-                    continue
-                state = self._store.zone_state.get(zone_key) or {}
-                mode = as_int(state.get("Mode"))
-                if mode == MODE_OFF or mode is None:
-                    await async_publish_hvac_command(self._store, str(hvac_id), payload)
+        payload = {"Mode": MODE_COMFORT}
+        for zone_key, hvac_id in sorted(self._store.zone_key_to_hvac_id.items()):
+            if not hvac_id:
+                continue
+            state = self._store.zone_state.get(zone_key) or {}
+            mode = as_int(state.get("Mode"))
+            if mode == MODE_OFF or mode is None:
+                await async_publish_hvac_command(self._store, str(hvac_id), payload)
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         mode = PRESET_TO_MODE.get(preset_mode)
