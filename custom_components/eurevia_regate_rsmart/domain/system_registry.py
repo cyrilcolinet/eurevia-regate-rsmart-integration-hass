@@ -6,8 +6,8 @@ from dataclasses import dataclass
 
 SYSTEM_NUMBER_KEYS = frozenset({"Heating_Mode", "PAC", "Mode"})
 
-COOLING_PAC_VALUE = 1
-HEATING_PAC_VALUE = 0
+# Device 0 `Mode` / `Mode_FB`: 0 off, 1 auto, 2 heat, 3 cool.
+SYSTEM_MODE_COOL = 3
 
 
 @dataclass(frozen=True, slots=True)

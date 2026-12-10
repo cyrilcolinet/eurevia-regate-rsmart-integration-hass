@@ -59,7 +59,7 @@ def active_demand_direction(state: dict[str, Any], *, cooling_active: bool) -> s
     Anything that legitimately stops the terminal from answering the call —
     window open, authorization withdrawn, comm lost — must not be reported as a
     stalled temperature. The heat/cool axis is installation-wide, from the system
-    device's PAC value, not something a zone picks for itself.
+    device's mode, not something a zone picks for itself.
     """
     if as_bool(state.get("Com_Th")) is False:
         return None

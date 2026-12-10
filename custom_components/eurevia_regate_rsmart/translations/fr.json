@@ -286,7 +286,7 @@
       "zone_stp_reduc_h": { "name": "Réduit chauffage" },
       "zone_tmp_offset": { "name": "Décalage température" },
       "system_heating_mode": { "name": "Mode chauffage" },
-      "system_pac": { "name": "PAC / climatisation" },
+      "system_pac": { "name": "PAC" },
       "system_mode": { "name": "Mode système" },
       "scheduler_day": { "name": "Heure début jour" },
       "scheduler_night": { "name": "Heure début nuit" },

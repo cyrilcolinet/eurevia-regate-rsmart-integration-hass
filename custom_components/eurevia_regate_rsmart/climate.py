@@ -28,7 +28,6 @@ from .domain.setpoints import (
     resolve_zone_hvac_action,
     write_setpoint_payload,
 )
-from .domain.system_control import async_apply_system_cooling
 from .entity import (
     EureviaRegateEntity,
     EureviaZoneEntity,
@@ -96,20 +95,15 @@ def _action_from_hvac_mode(hvac_mode: HVACMode) -> str:
 
 
 async def _apply_zone_hvac_action(
-    store,
     publish,
     *,
     state: dict,
     action: str,
 ) -> None:
+    # Heat/cool is the hub's own mode (set on the tablet); HA only turns zones on or off.
     if action == "off":
-        await async_apply_system_cooling(store, cooling=False)
         await publish({"Mode": MODE_OFF})
         return
-    if action == "cool":
-        await async_apply_system_cooling(store, cooling=True)
-    else:
-        await async_apply_system_cooling(store, cooling=False)
     mode = as_int(state.get("Mode"))
     if mode == MODE_OFF or mode is None:
         await publish({"Mode": MODE_COMFORT})
@@ -248,7 +242,6 @@ class EureviaRegateZoneClimate(EureviaZoneEntity, ClimateEntity):
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         await _apply_zone_hvac_action(
-            self._store,
             self._publish,
             state=self._zone_state,
             action=_action_from_hvac_mode(hvac_mode),
@@ -385,22 +378,15 @@ class EureviaRegateGlobalClimate(EureviaRegateEntity, ClimateEntity):
 
     async def async_turn_off(self) -> None:
         await self._publish_all({"Mode": MODE_OFF})
-        await async_apply_system_cooling(self._store, cooling=False)
 
     async def async_turn_on(self) -> None:
-        await async_apply_system_cooling(self._store, cooling=False)
         await self._publish_all({"Mode": MODE_COMFORT})
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         action = _action_from_hvac_mode(hvac_mode)
         if action == "off":
             await self._publish_all({"Mode": MODE_OFF})
-            await async_apply_system_cooling(self._store, cooling=False)
             return
-        if action == "cool":
-            await async_apply_system_cooling(self._store, cooling=True)
-        elif action == "heat":
-            await async_apply_system_cooling(self._store, cooling=False)
         if action in ("heat", "cool", "heat_cool"):
             payload = {"Mode": MODE_COMFORT}
             for zone_key, hvac_id in sorted(self._store.zone_key_to_hvac_id.items()):

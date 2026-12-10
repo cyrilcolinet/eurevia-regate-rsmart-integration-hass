@@ -103,7 +103,7 @@ custom_components/eurevia_regate_rsmart/
 │   ├── field_registry.py   # dynamic sensor specs
 │   ├── setpoint_registry.py, system_registry.py, scheduler_registry.py
 │   ├── setpoints.py        # mode / active setpoint helpers
-│   ├── hvac_mode.py, system_control.py
+│   ├── hvac_mode.py
 │   ├── entity_discovery.py # pure entity creation rules
 │   ├── telemetry_profile.py
 │   └── mapping.py          # zone ↔ thermostat ↔ HVAC topology
