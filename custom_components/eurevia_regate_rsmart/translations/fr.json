@@ -38,7 +38,8 @@
       "unknown": "Erreur inattendue pendant la configuration."
     },
     "abort": {
-      "reconfigure_successful": "Connexion reGATE mise à jour."
+      "reconfigure_successful": "Connexion reGATE mise à jour.",
+      "single_instance_allowed": "Un seul reGATE peut être configuré."
     }
   },
   "issues": {

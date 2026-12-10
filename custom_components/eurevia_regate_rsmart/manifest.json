@@ -21,6 +21,5 @@
     "custom_components.eurevia_regate_rsmart"
   ],
   "requirements": [],
-  "single_config_entry": true,
   "version": "1.10.0"
 }

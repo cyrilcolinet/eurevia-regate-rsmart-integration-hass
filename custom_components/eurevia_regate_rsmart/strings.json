@@ -38,7 +38,8 @@
       "unknown": "Unexpected error during setup."
     },
     "abort": {
-      "reconfigure_successful": "reGATE connection updated."
+      "reconfigure_successful": "reGATE connection updated.",
+      "single_instance_allowed": "Only one reGATE can be set up."
     }
   },
   "issues": {

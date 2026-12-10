@@ -73,13 +73,21 @@ class EureviaRegateConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_dhcp(self, discovery_info: DhcpServiceInfo) -> ConfigFlowResult:
         """Handle a reGATE discovered on the network via DHCP (hostname match)."""
-        await self.async_set_unique_id(format_mac(discovery_info.macaddress))
-        self._abort_if_unique_id_configured()
+        mac = format_mac(discovery_info.macaddress)
+        for entry in self._async_current_entries(include_ignore=False):
+            # entries set up by hand are keyed by host: adopt the MAC so a later IP change is followed
+            if entry.unique_id != mac and entry.data.get(CONF_HOST) == discovery_info.ip:
+                self.hass.config_entries.async_update_entry(entry, unique_id=mac)
+        await self.async_set_unique_id(mac)
+        self._abort_if_unique_id_configured(updates={CONF_HOST: discovery_info.ip})
         self._discovered_host = discovery_info.ip
         return await self.async_step_user()
 
     async def async_step_user(self, user_input: dict | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
+
+        if self._async_current_entries():
+            return self.async_abort(reason="single_instance_allowed")
 
         if user_input is None:
             return self.async_show_form(
@@ -92,8 +100,9 @@ class EureviaRegateConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         prefix = (user_input.get(CONF_PREFIX) or DEFAULT_PREFIX).strip("/") or DEFAULT_PREFIX
         username, password = _creds(user_input)
 
-        await self.async_set_unique_id(f"{DOMAIN}_{host}_{port}_{prefix}")
-        self._abort_if_unique_id_configured()
+        if self.unique_id is None:  # keep the MAC a DHCP discovery set
+            await self.async_set_unique_id(f"{DOMAIN}_{host}_{port}_{prefix}")
+            self._abort_if_unique_id_configured()
 
         errors = await self._validate_connection(host, port, prefix, username, password)
         if errors:
@@ -142,7 +151,6 @@ class EureviaRegateConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_update_reload_and_abort(
             entry,
-            unique_id=f"{DOMAIN}_{host}_{port}_{prefix}",
             data_updates={
                 CONF_HOST: host,
                 CONF_PORT: port,
