@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN
-from .domain.thermostat_health import SEVERITY_ERROR, HealthFinding
+from .domain.thermostat_health import CHECK_COMM_LOST, SEVERITY_ERROR, HealthFinding
 
 
 def issue_id_zones_empty(entry_id: str) -> str:
@@ -137,6 +137,10 @@ def async_clear_unsupported_profile_issues(hass: HomeAssistant, entry_id: str) -
     _async_prune_issues(hass, f"unsupported_profile_{entry_id}_", set())
 
 
+def _fix_data(entry_id: str, finding: HealthFinding) -> dict[str, str]:
+    return {"entry_id": entry_id, "zone_key": finding.zone_key, **finding.placeholders}
+
+
 def async_sync_health_issues(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -147,11 +151,13 @@ def async_sync_health_issues(
     for finding in findings:
         issue_id = issue_id_zone_health(entry.entry_id, finding.zone_key, finding.check)
         active_ids.add(issue_id)
+        fixable = finding.check == CHECK_COMM_LOST
         ir.async_create_issue(
             hass,
             DOMAIN,
             issue_id,
-            is_fixable=False,
+            is_fixable=fixable,
+            data=_fix_data(entry.entry_id, finding) if fixable else None,
             issue_domain=DOMAIN,
             severity=ir.IssueSeverity.ERROR
             if finding.severity == SEVERITY_ERROR
