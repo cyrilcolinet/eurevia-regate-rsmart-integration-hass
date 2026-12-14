@@ -7,7 +7,7 @@ HVAC payload — so degraded mode is read from it, not from a field of its own.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 
@@ -51,6 +51,9 @@ class TempTrendSample:
     direction: str
     since: datetime
     temperature: float
+    # Furthest reading towards the setpoint so far: a zone that rose then fell back
+    # (window opened, sun gone) has proven its terminal works.
+    best: float | None = None
 
 
 def active_demand_direction(state: dict[str, Any], *, cooling_active: bool) -> str | None:
@@ -126,7 +129,9 @@ def track_temp_trend(
     if gap is None or gap < min_gap_c:
         return None
     if previous is not None and previous.direction == direction:
-        return previous
+        known = previous.temperature if previous.best is None else previous.best
+        best = min(known, temperature) if direction == "cool" else max(known, temperature)
+        return previous if best == known else replace(previous, best=best)
     return TempTrendSample(direction=direction, since=now, temperature=temperature)
 
 
@@ -157,7 +162,9 @@ def _no_temp_move_finding(
     gap = remaining_gap(state, cooling=cooling)
     if gap is None or gap < min_gap_c:
         return None
-    moved = temperature - sample.temperature
+    reached = temperature if sample.best is None else sample.best
+    reached = min(reached, temperature) if cooling else max(reached, temperature)
+    moved = reached - sample.temperature
     if cooling:
         moved = -moved
     # Rounded for the same reason as the gap: 18.9 - 18.6 is 0.29999999999999716,
