@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.10.2](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.10.1...v1.10.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **health:** count best progress in stall check ([809d989](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/809d9895036e65f3b73a6c483c13356c1e0a8db4))
+* **sensor:** use UnitOfDensity for µg/m³ air quality units ([a1dba4e](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/a1dba4e67a4d1bef53177c72d979c0b88ab5e2ec))
+* **telemetry:** treat Bloc CVC Z_* zone regulation keys as known ([11294f8](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/11294f80e4655be152dff470683320bc93fb6718))
+
 ## [1.10.1](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.10.0...v1.10.1) (2026-12-10)
 
 
