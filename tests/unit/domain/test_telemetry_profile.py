@@ -236,6 +236,7 @@ def test_terminal_purifier_zone_regulation_keys_are_known():
             "Air_Temp": 21.0,
             "Fan_Mode": 1,
             "Fan_Speed": 40,
+            "P_Mode": 1,
             "Valve_Cmd": 50,
             "Water_Temp": 22.0,
             "Z_DeltaT": 1.5,
@@ -249,6 +250,7 @@ def test_terminal_purifier_zone_regulation_keys_are_known():
     unknown = unknown_keys_for_profile(profile)
 
     assert profile.roles & HvacRole.TERMINAL
+    assert profile.roles & HvacRole.PURIFIER
     assert unknown == []
     assert profile_needs_telemetry(profile, unknown) is False
     assert profile_should_raise_repair_issue(profile, unknown) is False
