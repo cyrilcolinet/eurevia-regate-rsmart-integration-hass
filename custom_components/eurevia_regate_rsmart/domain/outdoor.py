@@ -20,15 +20,19 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
-from homeassistant.const import (
-    CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
-    UnitOfTemperature,
-)
+from homeassistant.const import UnitOfTemperature
 
 from ..lib.conversion import as_float, as_int
 from .field_registry import FieldSensorSpec
 
-MICROGRAMS = CONCENTRATION_MICROGRAMS_PER_CUBIC_METER
+try:
+    from homeassistant.const import UnitOfDensity
+
+    MICROGRAMS = UnitOfDensity.MICROGRAMS_PER_CUBIC_METER
+except ImportError:  # Home Assistant releases before UnitOfDensity
+    from homeassistant.const import CONCENTRATION_MICROGRAMS_PER_CUBIC_METER
+
+    MICROGRAMS = CONCENTRATION_MICROGRAMS_PER_CUBIC_METER
 
 
 def read_path(payload: dict[str, Any] | None, path: str) -> Any:
