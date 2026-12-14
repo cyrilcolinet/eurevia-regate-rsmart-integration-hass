@@ -70,12 +70,18 @@ EXTRA_KNOWN_TERMINAL_KEYS = frozenset(
         "Valve_Debugging_Timer",
         "Valve_Heat_Debugging_Timer",
         "Valve_PWM_Timer",
+        "Z_DeltaT",
+        "Z_Fan_Speed",
+        "Z_Global_Max",
+        "Z_Global_Min",
         "Z_Min_Reference_Capacity_Authorize",
+        "Z_Setpoint",
         "Z_Step_Speed_2",
         "Z_Step_Speed_3",
         "Z_Step_Speed_4",
         "Z_Temp_Limit_Speed_1",
         "Z_Temp_Limit_Speed_2",
+        "Z_Temperature",
         "Z_brand",
     }
 )

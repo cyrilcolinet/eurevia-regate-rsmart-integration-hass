@@ -228,6 +228,32 @@ def test_terminal_purifier_profile_from_issue_3_is_supported():
     assert profile_needs_telemetry(profile, unknown) is False
 
 
+def test_terminal_purifier_zone_regulation_keys_are_known():
+    """Bloc CVC firmware that also publishes the Z_* zone regulation keys."""
+    profile = classify_hvac_payload(
+        "10",
+        {
+            "Air_Temp": 21.0,
+            "Fan_Mode": 1,
+            "Fan_Speed": 40,
+            "Valve_Cmd": 50,
+            "Water_Temp": 22.0,
+            "Z_DeltaT": 1.5,
+            "Z_Fan_Speed": 40,
+            "Z_Global_Max": 30.0,
+            "Z_Global_Min": 16.0,
+            "Z_Setpoint": 20.0,
+            "Z_Temperature": 19.5,
+        },
+    )
+    unknown = unknown_keys_for_profile(profile)
+
+    assert profile.roles & HvacRole.TERMINAL
+    assert unknown == []
+    assert profile_needs_telemetry(profile, unknown) is False
+    assert profile_should_raise_repair_issue(profile, unknown) is False
+
+
 def test_github_issue_url_truncates_when_too_long():
     export_dict = {
         "roles": ["actuator"],
