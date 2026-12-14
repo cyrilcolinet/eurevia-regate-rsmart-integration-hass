@@ -61,7 +61,18 @@
     },
     "zone_comm_lost": {
       "title": "{zone} : thermostat hors ligne",
-      "description": "Le reGATE ne reçoit aucune réponse du thermostat **{zone}** et signale la zone en mode dégradé (son journal : *Perte de communication, mode dégradé actif*). Vérifiez d'abord les piles du thermostat, puis son lien Zigbee : un thermostat qui décroche souvent est trop loin du hub ou du répéteur dont il dépend."
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Recalibrer {zone}",
+            "description": "Le reGATE ne reçoit aucune réponse du thermostat **{zone}** et signale la zone en mode dégradé (son journal : *Perte de communication, mode dégradé actif*).\n\nValidez pour lui envoyer la commande de calibration, qui peut ramener en ligne un thermostat décroché. Si ce problème revient, vérifiez les piles, puis le lien Zigbee : un thermostat qui décroche souvent est trop loin du hub ou du répéteur dont il dépend."
+          }
+        },
+        "abort": {
+          "mqtt_not_connected": "La connexion MQTT au reGATE n'est pas disponible. Essayez de recharger l'intégration.",
+          "mqtt_no_device": "Ce thermostat n'a pas d'adresse Zigbee, il ne peut pas être recalibré."
+        }
+      }
     },
     "zone_not_authorized": {
       "title": "{zone} : zone non autorisée",

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -17,7 +15,6 @@ from .const import (
     SIGNAL_ZONES_UPDATED,
     Z2M_NETWORKMAP_REQUEST_PAYLOAD,
     Z2M_NETWORKMAP_REQUEST_TOPIC,
-    topic_zigbee_device_set,
 )
 from .domain.entity_discovery import zone_entity_cache_key
 from .domain.thermostat_commands import (
@@ -28,6 +25,7 @@ from .domain.thermostat_commands import (
 from .entity import (
     EureviaRegateEntity,
     EureviaZoneEntity,
+    async_publish_thermostat_command,
     regate_zigbee_device_info,
     zone_device_info,
 )
@@ -91,20 +89,7 @@ class EureviaRegateThermostatCommandButton(EureviaZoneEntity, ButtonEntity):
         return zone_device_info(self._entry, self._zone_key, self._zone_cfg)
 
     async def async_press(self) -> None:
-        ieee = thermostat_ieee(self._zone_state)
-        if ieee is None:
-            raise MqttNotConnected("mqtt_no_device")
-        store = self._store
-        client = store.client
-        if client is None or not store.mqtt_connected:
-            raise MqttNotConnected()
-        try:
-            await client.publish(
-                topic_zigbee_device_set(store.prefix, ieee),
-                json.dumps(self._command_payload).encode("utf-8"),
-            )
-        except RuntimeError as err:
-            raise MqttNotConnected() from err
+        await async_publish_thermostat_command(self._store, self._zone_state, self._command_payload)
 
 
 class EureviaRegateThermostatRebootButton(EureviaRegateThermostatCommandButton):

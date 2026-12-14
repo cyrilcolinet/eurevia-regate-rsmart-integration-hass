@@ -11,7 +11,13 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity
 
-from .const import DOMAIN, SIGNAL_MQTT_CONNECTION_CHANGED, SIGNAL_ZONE_STATE_UPDATED, topic_hvac_set
+from .const import (
+    DOMAIN,
+    SIGNAL_MQTT_CONNECTION_CHANGED,
+    SIGNAL_ZONE_STATE_UPDATED,
+    topic_hvac_set,
+    topic_zigbee_device_set,
+)
 from .domain.thermostat_commands import thermostat_ieee
 from .domain.thermostat_device import thermostat_firmware
 from .exceptions import MqttNotConnected
@@ -145,6 +151,27 @@ async def async_publish_hvac_commands(
             await client.publish(topic, encoded)
         except RuntimeError as err:
             raise MqttNotConnected() from err
+
+
+async def async_publish_thermostat_command(
+    store: RegateStore,
+    zone_state: dict[str, Any],
+    payload: dict[str, Any],
+) -> None:
+    """Write one command to the zone's reSENS over the hub's Zigbee passthrough."""
+    ieee = thermostat_ieee(zone_state)
+    if ieee is None:
+        raise MqttNotConnected("mqtt_no_device")
+    client = store.client
+    if client is None or not store.mqtt_connected:
+        raise MqttNotConnected()
+    try:
+        await client.publish(
+            topic_zigbee_device_set(store.prefix, ieee),
+            json.dumps(payload).encode("utf-8"),
+        )
+    except RuntimeError as err:
+        raise MqttNotConnected() from err
 
 
 def hub_identifier(entry: ConfigEntry) -> tuple[str, str]:

@@ -61,7 +61,18 @@
     },
     "zone_comm_lost": {
       "title": "{zone}: thermostat offline",
-      "description": "The reGATE gets no answer from the **{zone}** thermostat and reports that zone in degraded mode (its log: *Perte de communication, mode dégradé actif*). Check the thermostat's batteries first, then its Zigbee link — a thermostat that drops repeatedly usually sits too far from the hub or from the repeater it depends on."
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Recalibrate {zone}",
+            "description": "The reGATE gets no answer from the **{zone}** thermostat and reports that zone in degraded mode (its log: *Perte de communication, mode dégradé actif*).\n\nSubmit to send it the calibration command, which can bring a thermostat that dropped back online. If this issue comes back, check the batteries, then the Zigbee link: a thermostat that drops repeatedly usually sits too far from the hub or from the repeater it depends on."
+          }
+        },
+        "abort": {
+          "mqtt_not_connected": "MQTT connection to reGATE is not available. Try reloading the integration.",
+          "mqtt_no_device": "This thermostat has no Zigbee address, so it cannot be recalibrated."
+        }
+      }
     },
     "zone_not_authorized": {
       "title": "{zone}: zone not authorized",
