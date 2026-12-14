@@ -161,6 +161,18 @@ def test_stall_reported_only_past_the_window_and_without_a_rise():
     assert checks(healthy(Demand=True, Tmp=18.4), sample, now=LATE) == set()
 
 
+def test_a_rise_that_fell_back_is_not_a_stall():
+    first = track(healthy(Demand=True, Tmp=20.1, Stp_Comf=22.0))
+    risen = track(
+        healthy(Demand=True, Tmp=20.4, Stp_Comf=22.0), first, now=NOW + timedelta(minutes=40)
+    )
+    assert risen == TempTrendSample("heat", NOW, 20.1, best=20.4)
+    fallen = healthy(Demand=True, Tmp=20.0, Stp_Comf=22.0)
+    kept = track(fallen, risen, now=LATE)
+    assert kept is risen
+    assert checks(fallen, kept, now=LATE) == set()
+
+
 def test_no_stall_without_a_real_gap_left_to_the_setpoint():
     sample = TempTrendSample("heat", NOW, 20.7)
     # Hovering just under setpoint, and sitting above it, are both fine.
