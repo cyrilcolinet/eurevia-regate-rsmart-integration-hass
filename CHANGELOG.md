@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.10.2...v1.11.0) (2026-12-14)
+
+
+### Features
+
+* **repair:** recalibrate offline thermostat from issue ([53a62b9](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/53a62b9d1727eae03e88df20181c966d83e2757e))
+
 ## [1.10.2](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.10.1...v1.10.2) (2026-12-14)
 
 
