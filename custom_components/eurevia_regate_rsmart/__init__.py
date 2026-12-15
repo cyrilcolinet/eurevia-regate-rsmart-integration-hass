@@ -71,7 +71,7 @@ from .domain import (
 )
 from .domain.hub_health import global_alarm_active
 from .domain.zigbee_mesh import parse_networkmap
-from .entity import regate_hub_device_info
+from .entity import regate_hub_device_fields
 from .lib.observability import is_mqtt_stale
 from .mqtt import MqttConnInfo, SimpleMqttClient
 from .repair import (
@@ -555,7 +555,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
     # referenced device does not exist yet.
     dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id,
-        **regate_hub_device_info(entry),
+        **regate_hub_device_fields(entry),
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await async_handle_telemetry_nudge(hass, entry)
