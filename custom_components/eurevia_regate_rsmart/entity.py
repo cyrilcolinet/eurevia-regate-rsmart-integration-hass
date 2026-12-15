@@ -179,6 +179,31 @@ def hub_identifier(entry: ConfigEntry) -> tuple[str, str]:
     return (DOMAIN, f"hub_{entry.entry_id}")
 
 
+def regate_hub_device_fields(entry: ConfigEntry) -> dict[str, Any]:
+    """The reGATE box's device registry fields, as a plain mapping.
+
+    Kept separate from `regate_hub_device_info` so setup can hand them to
+    `async_get_or_create` as keywords: unpacking a `DeviceInfo` with `**` reads
+    it as a mapping, which Home Assistant deprecates now that device infos are
+    dataclasses.
+    """
+    fields: dict[str, Any] = {
+        "identifiers": {hub_identifier(entry)},
+        "name": "reGATE Hub",
+        "manufacturer": "Eurevia",
+        "model": "reGATE rSMART",
+    }
+    store = get_store(entry)
+    if store:
+        if store.hub_sw_version:
+            fields["sw_version"] = store.hub_sw_version
+        if store.hub_serial:
+            fields["serial_number"] = store.hub_serial
+        if store.hub_model_id:
+            fields["model_id"] = store.hub_model_id
+    return fields
+
+
 def regate_hub_device_info(entry: ConfigEntry) -> DeviceInfo:
     """Device registry entry for the reGATE box itself.
 
@@ -186,22 +211,12 @@ def regate_hub_device_info(entry: ConfigEntry) -> DeviceInfo:
     `{prefix}/info` payload and describe this box — they used to be shown on
     the hydraulic terminal, which is a different thing that happens to be
     wired to it.
+
+    Every field goes through the constructor: setting one by key afterwards is
+    deprecated (removed in Home Assistant 2027.12), and keyword arguments work
+    on both the dataclass and the older TypedDict.
     """
-    info = DeviceInfo(
-        identifiers={hub_identifier(entry)},
-        name="reGATE Hub",
-        manufacturer="Eurevia",
-        model="reGATE rSMART",
-    )
-    store = get_store(entry)
-    if store:
-        if store.hub_sw_version:
-            info["sw_version"] = store.hub_sw_version
-        if store.hub_serial:
-            info["serial_number"] = store.hub_serial
-        if store.hub_model_id:
-            info["model_id"] = store.hub_model_id
-    return info
+    return DeviceInfo(**regate_hub_device_fields(entry))
 
 
 def regate_zigbee_device_info(entry: ConfigEntry) -> DeviceInfo:
@@ -255,18 +270,20 @@ def bloc_cvc_device_info(entry: ConfigEntry) -> DeviceInfo:
 
 def zone_device_info(entry: ConfigEntry, zone_key: str, zone_cfg: dict) -> DeviceInfo:
     """Device registry entry for a climatic zone."""
-    info = DeviceInfo(
+    # Optional fields are passed to the constructor, not set by key afterwards.
+    optional: dict[str, Any] = {}
+    firmware = zone_thermostat_firmware(entry, zone_key)
+    if firmware:
+        optional["sw_version"] = firmware
+    return DeviceInfo(
         identifiers={(DOMAIN, f"zone_{zone_key}")},
         name=zone_cfg.get("name") or zone_key,
         manufacturer="Eurevia",
         model="reSENS / reGATE Zone",
         suggested_area=zone_cfg.get("area_id"),
         via_device=hub_identifier(entry),
+        **optional,
     )
-    firmware = zone_thermostat_firmware(entry, zone_key)
-    if firmware:
-        info["sw_version"] = firmware
-    return info
 
 
 def zone_thermostat_firmware(entry: ConfigEntry, zone_key: str) -> str | None:
