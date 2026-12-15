@@ -288,6 +288,18 @@ TERMINAL_FIELD_SPECS: tuple[FieldSensorSpec, ...] = (
 )
 
 ZONE_FIELD_SPECS: tuple[FieldSensorSpec, ...] = (
+    # Also the climate entity's current temperature; as a sensor it gets
+    # long-term statistics and can feed other integrations directly.
+    FieldSensorSpec(
+        "Tmp",
+        "temperature",
+        "zone_temperature",
+        SensorDeviceClass.TEMPERATURE,
+        UnitOfTemperature.CELSIUS,
+        SensorStateClass.MEASUREMENT,
+        None,
+        lambda s: as_float(s.get("Tmp")),
+    ),
     FieldSensorSpec(
         "RH",
         "humidity",
