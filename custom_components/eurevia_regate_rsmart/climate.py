@@ -165,7 +165,8 @@ async def async_setup_entry(
 
 
 class EureviaRegateZoneClimate(EureviaZoneEntity, ClimateEntity):
-    _attr_temperature_unit = "°C"
+    _attr_native_temperature_unit = "°C"
+    _attr_temperature_unit = "°C"  # Home Assistant before 2026.11
     _attr_target_temperature_step = 0.5
     _attr_translation_key = "zone"
     _attr_supported_features = (
@@ -187,12 +188,16 @@ class EureviaRegateZoneClimate(EureviaZoneEntity, ClimateEntity):
         return zone_device_info(self._entry, self._zone_key, self._zone_cfg)
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         return as_float(self._zone_state.get("Tmp"))
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         return read_active_setpoint(self._zone_state, cooling_active=self._store.cooling_active)
+
+    # Home Assistant before 2026.11 reads the temperatures by these names
+    current_temperature = native_current_temperature
+    target_temperature = native_target_temperature
 
     @property
     def min_temp(self) -> float:
@@ -292,7 +297,8 @@ class EureviaRegateZoneClimate(EureviaZoneEntity, ClimateEntity):
 
 
 class EureviaRegateGlobalClimate(EureviaRegateEntity, ClimateEntity):
-    _attr_temperature_unit = "°C"
+    _attr_native_temperature_unit = "°C"
+    _attr_temperature_unit = "°C"  # Home Assistant before 2026.11
     _attr_target_temperature_step = 0.5
     _attr_translation_key = "global"
     _attr_supported_features = (
@@ -350,7 +356,7 @@ class EureviaRegateGlobalClimate(EureviaRegateEntity, ClimateEntity):
         return MODE_TO_PRESET.get(common)
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         cooling = self._store.cooling_active
         temps = [
             read_active_setpoint(state, cooling_active=cooling) for state in self._zone_states()
@@ -359,12 +365,16 @@ class EureviaRegateGlobalClimate(EureviaRegateEntity, ClimateEntity):
         return common if equal else None
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         temps = [as_float(state.get("Tmp")) for state in self._zone_states()]
         temps = [temp for temp in temps if temp is not None]
         if not temps:
             return None
         return sum(temps) / len(temps)
+
+    # Home Assistant before 2026.11 reads the temperatures by these names
+    current_temperature = native_current_temperature
+    target_temperature = native_target_temperature
 
     @property
     def fan_mode(self) -> str:
