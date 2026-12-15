@@ -98,3 +98,87 @@ def test_zone_device_info_without_a_radio_has_no_firmware(strict_device_info, mo
 
     assert "sw_version" not in info.fields
     assert info.fields["name"] == "101"
+
+
+def _store_with_hub(hub_device_id):
+    return SimpleNamespace(
+        hub_device_id=hub_device_id, hub_sw_version=None, hub_serial=None, hub_model_id=None
+    )
+
+
+def test_devices_link_to_the_hub_by_registry_id(monkeypatch):
+    """`via_device` stops working in Home Assistant 2027.8."""
+    monkeypatch.setattr(entity, "_registry_takes_via_device_id", lambda: True)
+
+    link = entity.hub_via_device(_entry(_store_with_hub("hub-device-id")))
+
+    assert link == {"via_device_id": "hub-device-id"}
+
+
+def test_an_older_home_assistant_still_gets_the_identifier(monkeypatch):
+    monkeypatch.setattr(entity, "_registry_takes_via_device_id", lambda: False)
+
+    link = entity.hub_via_device(_entry(_store_with_hub("hub-device-id")))
+
+    assert link == {"via_device": entity.hub_identifier(_entry())}
+
+
+def test_the_identifier_stands_in_until_setup_has_registered_the_hub(monkeypatch):
+    monkeypatch.setattr(entity, "_registry_takes_via_device_id", lambda: True)
+
+    assert entity.hub_via_device(_entry(_store_with_hub(None))) == {
+        "via_device": entity.hub_identifier(_entry())
+    }
+    assert entity.hub_via_device(_entry()) == {"via_device": entity.hub_identifier(_entry())}
+
+
+@pytest.mark.parametrize(
+    "factory",
+    [
+        entity.regate_zigbee_device_info,
+        entity.regate_outdoor_device_info,
+        entity.regate_sensors_device_info,
+        entity.bloc_cvc_device_info,
+        entity.regate_system_device_info,
+        entity.regate_scheduler_device_info,
+    ],
+)
+def test_child_devices_pass_the_hub_link_to_the_constructor(
+    strict_device_info, monkeypatch, factory
+):
+    monkeypatch.setattr(entity, "_registry_takes_via_device_id", lambda: True)
+
+    info = factory(_entry(_store_with_hub("hub-device-id")))
+
+    assert info.fields["via_device_id"] == "hub-device-id"
+    assert "via_device" not in info.fields
+
+
+def test_zone_device_info_links_to_the_hub_by_registry_id(strict_device_info, monkeypatch):
+    monkeypatch.setattr(entity, "_registry_takes_via_device_id", lambda: True)
+    monkeypatch.setattr(entity, "zone_thermostat_firmware", lambda entry, key: None)
+
+    info = entity.zone_device_info(_entry(_store_with_hub("hub-device-id")), "101", {})
+
+    assert info.fields["via_device_id"] == "hub-device-id"
+
+
+class _RegistryBefore2026_8:
+    def async_get_or_create(self, *, config_entry_id, via_device=None): ...
+
+
+class _RegistrySince2026_8:
+    def async_get_or_create(self, *, config_entry_id, via_device=None, via_device_id=None): ...
+
+
+@pytest.mark.parametrize(
+    ("registry", "expected"),
+    [(_RegistryBefore2026_8, False), (_RegistrySince2026_8, True)],
+)
+def test_the_registry_check_reads_async_get_or_create(monkeypatch, registry, expected):
+    monkeypatch.setattr(entity.dr, "DeviceRegistry", registry)
+    entity._registry_takes_via_device_id.cache_clear()
+    try:
+        assert entity._registry_takes_via_device_id() is expected
+    finally:
+        entity._registry_takes_via_device_id.cache_clear()

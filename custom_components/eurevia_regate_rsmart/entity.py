@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import inspect
 import json
+from functools import cache
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity
@@ -179,6 +182,31 @@ def hub_identifier(entry: ConfigEntry) -> tuple[str, str]:
     return (DOMAIN, f"hub_{entry.entry_id}")
 
 
+@cache
+def _registry_takes_via_device_id() -> bool:
+    """Whether this Home Assistant links devices by registry id.
+
+    `via_device_id` arrived in 2026.8 and `via_device` stops working in 2027.8.
+    The minimum supported version predates the former, so this is checked
+    rather than assumed.
+    """
+    return "via_device_id" in inspect.signature(dr.DeviceRegistry.async_get_or_create).parameters
+
+
+def hub_via_device(entry: ConfigEntry) -> dict[str, Any]:
+    """The `DeviceInfo` keyword that hangs a device off the hub.
+
+    `via_device_id` once setup has registered the hub and recorded its id, the
+    deprecated `via_device` identifier tuple on a Home Assistant too old to
+    take an id.
+    """
+    store = get_store(entry)
+    hub_device_id = store.hub_device_id if store else None
+    if hub_device_id and _registry_takes_via_device_id():
+        return {"via_device_id": hub_device_id}
+    return {"via_device": hub_identifier(entry)}
+
+
 def regate_hub_device_fields(entry: ConfigEntry) -> dict[str, Any]:
     """The reGATE box's device registry fields, as a plain mapping.
 
@@ -226,7 +254,7 @@ def regate_zigbee_device_info(entry: ConfigEntry) -> DeviceInfo:
         name="reGATE Zigbee",
         manufacturer="Eurevia",
         model="reGATE rSMART",
-        via_device=hub_identifier(entry),
+        **hub_via_device(entry),
     )
 
 
@@ -237,7 +265,7 @@ def regate_outdoor_device_info(entry: ConfigEntry) -> DeviceInfo:
         name="reGATE Weather",
         manufacturer="Eurevia",
         model="reGATE rSMART",
-        via_device=hub_identifier(entry),
+        **hub_via_device(entry),
     )
 
 
@@ -253,7 +281,7 @@ def regate_sensors_device_info(entry: ConfigEntry) -> DeviceInfo:
         name="reGATE Sensors",
         manufacturer="Eurevia",
         model="reGATE rSMART",
-        via_device=hub_identifier(entry),
+        **hub_via_device(entry),
     )
 
 
@@ -264,7 +292,7 @@ def bloc_cvc_device_info(entry: ConfigEntry) -> DeviceInfo:
         name="Bloc CVC",
         manufacturer="Eurevia",
         model="reGATE rSMART",
-        via_device=hub_identifier(entry),
+        **hub_via_device(entry),
     )
 
 
@@ -281,7 +309,7 @@ def zone_device_info(entry: ConfigEntry, zone_key: str, zone_cfg: dict) -> Devic
         manufacturer="Eurevia",
         model="reSENS / reGATE Zone",
         suggested_area=zone_cfg.get("area_id"),
-        via_device=hub_identifier(entry),
+        **hub_via_device(entry),
         **optional,
     )
 
@@ -309,7 +337,7 @@ def regate_system_device_info(entry: ConfigEntry) -> DeviceInfo:
         name="reGATE System",
         manufacturer="Eurevia",
         model="reGATE rSMART",
-        via_device=hub_identifier(entry),
+        **hub_via_device(entry),
     )
 
 
@@ -320,5 +348,5 @@ def regate_scheduler_device_info(entry: ConfigEntry) -> DeviceInfo:
         name="reGATE Scheduler",
         manufacturer="Eurevia",
         model="reGATE rSMART",
-        via_device=hub_identifier(entry),
+        **hub_via_device(entry),
     )

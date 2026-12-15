@@ -37,6 +37,9 @@ class RegateStore:
     hub_sw_version: str | None = None
     hub_serial: str | None = None
     hub_model_id: str | None = None
+    # Registry id of the hub device, set once setup has registered it, so the
+    # other devices can link to it with `via_device_id`.
+    hub_device_id: str | None = None
     hub_log: str = ""
     hub_health: dict[str, Any] = field(default_factory=dict)
     hub_health_pushed_at: datetime | None = None
