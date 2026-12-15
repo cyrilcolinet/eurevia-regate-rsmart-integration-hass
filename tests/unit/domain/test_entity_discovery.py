@@ -15,7 +15,7 @@ def test_zone_sensor_specs_require_key_in_zone_state():
     zone_state = {"RH": 50, "Tmp": 21.0}
     specs = zone_sensor_specs_for_zone("zone_alpha", zone_state, frozenset({"RH", "Tmp", "Window"}))
     mqtt_keys = {spec.mqtt_key for spec in specs}
-    assert mqtt_keys == {"RH"}
+    assert mqtt_keys == {"RH", "Tmp"}
     assert "Window" not in mqtt_keys
 
 

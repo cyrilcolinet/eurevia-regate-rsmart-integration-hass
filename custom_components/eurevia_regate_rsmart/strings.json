@@ -266,6 +266,7 @@
       "outdoor_defra_index": { "name": "Air quality index (UK DEFRA)" },
       "thermostat_voltage": { "name": "Supply voltage" },
       "thermostat_last_seen": { "name": "Last seen" },
+      "zone_temperature": { "name": "Temperature" },
       "zone_humidity": { "name": "Humidity" },
       "zone_battery_state": { "name": "Battery" },
       "zone_battery_low": { "name": "Battery low" },

@@ -5,7 +5,7 @@ from eurevia_regate_rsmart.domain.field_registry import (
     TERMINAL_FIELD_SPECS_BY_KEY,
     ZONE_FIELD_SPECS,
 )
-from homeassistant.const import UnitOfTime
+from homeassistant.const import UnitOfTemperature, UnitOfTime
 
 # Trimmed from a live reGATE terminal payload.
 TERMINAL = {
@@ -101,3 +101,14 @@ def test_no_boolean_field_is_rendered_as_a_number():
                 mixed.append(f"{spec.mqtt_key}: {raw!r} -> {value!r}")
 
     assert mixed == [], f"booleans not rendered as booleans: {mixed}"
+
+
+def test_the_zone_temperature_is_a_measurement_sensor():
+    """`Tmp` is what the zone's climate entity shows as its current temperature;
+    as a sensor it gets long-term statistics without a template helper."""
+    spec = next(spec for spec in ZONE_FIELD_SPECS if spec.mqtt_key == "Tmp")
+    assert spec.translation_key == "zone_temperature"
+    assert spec.unit is UnitOfTemperature.CELSIUS
+    assert spec.entity_category is None
+    assert spec.value_fn({"Tmp": "21.5"}) == 21.5
+    assert spec.value_fn({}) is None
