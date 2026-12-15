@@ -67,12 +67,13 @@ def test_every_platform_calls_a_factory_with_the_arity_it_declares():
 
 
 def test_the_hub_is_the_only_root_of_the_device_tree():
-    """A factory without `via_device` makes a second root in the registry, which
-    is how the hub's vitals ended up on the hydraulic terminal's page."""
+    """A factory that does not link to the hub makes a second root in the
+    registry, which is how the hub's vitals ended up on the hydraulic
+    terminal's page."""
     rootless = [
         name
         for name, node in _factories().items()
-        if name != ROOT_FACTORY and "via_device" not in ast.unparse(node)
+        if name != ROOT_FACTORY and "hub_via_device(entry)" not in ast.unparse(node)
     ]
     assert rootless == [], f"devices with no parent: {rootless}"
 
