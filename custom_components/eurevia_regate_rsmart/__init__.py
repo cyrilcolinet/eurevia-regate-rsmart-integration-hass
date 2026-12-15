@@ -71,7 +71,7 @@ from .domain import (
 )
 from .domain.hub_health import global_alarm_active
 from .domain.zigbee_mesh import parse_networkmap
-from .entity import regate_hub_device_info
+from .entity import regate_hub_device_fields
 from .lib.observability import is_mqtt_stale
 from .mqtt import MqttConnInfo, SimpleMqttClient
 from .repair import (
@@ -553,10 +553,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
     # Created before the platforms so every `via_device` pointing at the hub
     # resolves on the first pass: Home Assistant drops the link when the
     # referenced device does not exist yet.
-    dr.async_get(hass).async_get_or_create(
+    hub_device = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id,
-        **regate_hub_device_info(entry),
+        **regate_hub_device_fields(entry),
     )
+    store.hub_device_id = hub_device.id
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await async_handle_telemetry_nudge(hass, entry)
     return True
