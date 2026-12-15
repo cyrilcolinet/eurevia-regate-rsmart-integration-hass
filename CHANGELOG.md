@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.12.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.11.0...v1.12.0) (2026-12-15)
+
+
+### Features
+
+* **sensor:** expose each zone's temperature ([e35ba2d](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/e35ba2de0c571264805e7e31693b19e002985526))
+
+
+### Bug Fixes
+
+* **climate:** provide the native_ temperature members ([c16546f](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/c16546f289aa0aeb8fa5595d4f85564379498a3f))
+* **entity:** build DeviceInfo through its constructor ([b7a4dfd](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/b7a4dfda46ce2ccf0215389cb1a30584447f98f2))
+* **entity:** link devices to the hub by registry id ([5542df4](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/5542df48b665efc2e66168ff32da5e0fe81f74a4))
+
 ## [1.11.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.10.2...v1.11.0) (2026-12-14)
 
 
