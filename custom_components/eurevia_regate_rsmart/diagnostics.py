@@ -156,7 +156,14 @@ async def async_get_config_entry_diagnostics(
             "text": redact_hub_log(store.hub_log) if store else "",
         },
         "hvac_profiles": profiles,
-        "zone_mappings": list(store.zone_key_to_hvac_id.items()) if store else [],
+        # Zone keys are slugs of the names people give their rooms (often a
+        # child's first name), redacted like Zone_Name: only the hvac ids stay.
+        "zone_mappings": [
+            [f"zone_{i}", hvac_id]
+            for i, hvac_id in enumerate(store.zone_key_to_hvac_id.values(), 1)
+        ]
+        if store
+        else [],
         "sample_zone_state": async_redact_data(
             next(iter(store.zone_state.values()), {}),
             REDACT,
