@@ -12,6 +12,7 @@ from .capabilities import (
 from .mapping import (
     build_zone_cfg_from_zones_raw,
     compute_zone_mappings,
+    hvac_telemetry_missing,
     is_thermostat_hvac_payload,
     normalize_th_id,
 )
@@ -30,6 +31,7 @@ __all__ = [
     "build_zone_cfg_from_zones_raw",
     "classify_hvac_payload",
     "compute_zone_mappings",
+    "hvac_telemetry_missing",
     "TempTrendSample",
     "discover_hvac_devices",
     "evaluate_health",

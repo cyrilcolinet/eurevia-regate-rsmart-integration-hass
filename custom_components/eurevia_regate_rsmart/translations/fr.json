@@ -43,6 +43,10 @@
     }
   },
   "issues": {
+    "hvac_telemetry_missing": {
+      "title": "Aucune donnée de climat reGATE compatible",
+      "description": "MQTT est connecté au reGATE {host} (logiciel {version}) et le hub liste ses zones, mais aucune donnée de thermostat ou d'unité n'a été reçue sur un topic compris par l'intégration. Une mise à jour du hub a peut-être changé son organisation MQTT. Téléchargez les diagnostics depuis la page de l'intégration et ouvrez une issue sur GitHub."
+    },
     "zones_empty": {
       "title": "Aucune zone reGATE reçue",
       "description": "Aucun message MQTT sur le topic zones après 5 minutes pour le reGATE {host}. Vérifiez que le hub est en ligne et que le préfixe MQTT correspond à votre installation."

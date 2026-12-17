@@ -66,6 +66,7 @@ from .domain import (
     compute_zone_mappings,
     discover_hvac_devices,
     evaluate_health,
+    hvac_telemetry_missing,
     is_thermostat_hvac_payload,
     normalize_th_id,
 )
@@ -78,10 +79,12 @@ from .repair import (
     async_clear_all_entry_issues,
     async_clear_health_issues,
     async_create_global_alarm_issue,
+    async_create_hvac_telemetry_missing_issue,
     async_create_mqtt_disconnected_issue,
     async_create_mqtt_stale_issue,
     async_create_zones_empty_issue,
     async_delete_global_alarm_issue,
+    async_delete_hvac_telemetry_missing_issue,
     async_delete_mqtt_disconnected_issue,
     async_delete_mqtt_stale_issue,
     async_delete_zones_empty_issue,
@@ -275,6 +278,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
     def recompute_all(*, notify_discovery: bool = True) -> None:
         mappings_changed = recompute_zone_mappings()
         recompute_discovery(notify=notify_discovery)
+        if store.zone_key_to_hvac_id:
+            async_delete_hvac_telemetry_missing_issue(hass, entry.entry_id)
         if mappings_changed:
             async_dispatcher_send(hass, f"{SIGNAL_ZONES_UPDATED}_{entry.entry_id}")
 
@@ -548,6 +553,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
         async_create_zones_empty_issue(hass, entry)
 
     entry.async_on_unload(async_call_later(hass, ZONES_EMPTY_CHECK_DELAY_S, _check_zones_empty))
+
+    @callback
+    def _check_hvac_telemetry(_now) -> None:
+        # Connected, rooms listed, but no thermostat payload we can read:
+        # without this, the integration just looks empty.
+        if hvac_telemetry_missing(store.zones_raw, store.zone_key_to_hvac_id):
+            async_create_hvac_telemetry_missing_issue(hass, entry, store.hub_sw_version)
+
+    entry.async_on_unload(async_call_later(hass, ZONES_EMPTY_CHECK_DELAY_S, _check_hvac_telemetry))
 
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     # Created before the platforms so every child device can link to the hub

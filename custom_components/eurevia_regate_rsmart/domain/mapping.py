@@ -104,3 +104,13 @@ def compute_zone_mappings(
         zone_state[zone_key] = payload
 
     return th_id_to_zone_key, zone_key_to_hvac_id, zone_state
+
+
+def hvac_telemetry_missing(zones_raw: Any, zone_key_to_hvac_id: dict[str, str]) -> bool:
+    """Zones are configured on the hub, yet none is backed by an HVAC payload.
+
+    The broker is up and `{prefix}/zones` lists the rooms, but no device topic
+    the integration understands carries their thermostat: the sign of a hub
+    firmware that moved its topics again (as 4.1 did).
+    """
+    return bool(zones_raw) and not zone_key_to_hvac_id

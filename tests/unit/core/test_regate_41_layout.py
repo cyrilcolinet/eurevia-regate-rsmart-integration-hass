@@ -117,3 +117,14 @@ def test_writes_are_held_back_from_hub_4_1():
     assert not hub_version_at_least("3.0.11", READ_ONLY_FROM_HUB_VERSION)
     assert not hub_version_at_least(None, READ_ONLY_FROM_HUB_VERSION)
     assert hub_version_at_least("4.2.0-beta", READ_ONLY_FROM_HUB_VERSION)
+
+
+def test_telemetry_missing_when_zones_listed_but_no_device_maps():
+    from eurevia_regate_rsmart.domain.mapping import hvac_telemetry_missing
+
+    zones = SNAPSHOT["local/zones"]
+    # What 1.12.0 saw on a 4.1 hub: rooms listed, no zone device received.
+    assert hvac_telemetry_missing(zones, {}) is True
+    assert hvac_telemetry_missing(zones, {"sejour": "zones/01"}) is False
+    # No zones listed is a different problem, reported by zones_empty.
+    assert hvac_telemetry_missing([], {}) is False
