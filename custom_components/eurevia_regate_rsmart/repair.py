@@ -14,6 +14,10 @@ def issue_id_zones_empty(entry_id: str) -> str:
     return f"zones_empty_{entry_id}"
 
 
+def issue_id_hvac_telemetry_missing(entry_id: str) -> str:
+    return f"hvac_telemetry_missing_{entry_id}"
+
+
 def issue_id_mqtt_disconnected(entry_id: str) -> str:
     return f"mqtt_disconnected_{entry_id}"
 
@@ -59,6 +63,28 @@ def async_create_zones_empty_issue(hass: HomeAssistant, entry: ConfigEntry) -> N
 
 def async_delete_zones_empty_issue(hass: HomeAssistant, entry_id: str) -> None:
     ir.async_delete_issue(hass, DOMAIN, issue_id_zones_empty(entry_id))
+
+
+def async_create_hvac_telemetry_missing_issue(
+    hass: HomeAssistant, entry: ConfigEntry, hub_version: str | None
+) -> None:
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id_hvac_telemetry_missing(entry.entry_id),
+        is_fixable=False,
+        issue_domain=DOMAIN,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="hvac_telemetry_missing",
+        translation_placeholders={
+            "host": entry.data.get("host", ""),
+            "version": hub_version or "?",
+        },
+    )
+
+
+def async_delete_hvac_telemetry_missing_issue(hass: HomeAssistant, entry_id: str) -> None:
+    ir.async_delete_issue(hass, DOMAIN, issue_id_hvac_telemetry_missing(entry_id))
 
 
 def async_create_mqtt_disconnected_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
