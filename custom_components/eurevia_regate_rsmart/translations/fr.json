@@ -107,7 +107,7 @@
       "message": "Aucun équipement HVAC mappé pour cette commande."
     },
     "hub_firmware_read_only": {
-      "message": "Ce firmware reGATE (4.1 ou plus) a changé son organisation MQTT. L'intégration le lit mais n'envoie plus de commande tant que les nouveaux topics de commande ne sont pas confirmés."
+      "message": "Ce logiciel reGATE (4.1 ou plus) a changé l'acheminement des commandes vers les thermostats (reSENS). Le redémarrage et la calibration sont désactivés tant que le nouveau chemin n'est pas confirmé ; utilisez la tablette murale en attendant."
     }
   },
   "options": {

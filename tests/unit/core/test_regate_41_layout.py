@@ -128,3 +128,13 @@ def test_telemetry_missing_when_zones_listed_but_no_device_maps():
     assert hvac_telemetry_missing(zones, {"sejour": "zones/01"}) is False
     # No zones listed is a different problem, reported by zones_empty.
     assert hvac_telemetry_missing([], {}) is False
+
+
+def test_command_topics_match_what_the_tablet_sends():
+    from eurevia_regate_rsmart.const import topic_hvac_set
+
+    # Captured on 4.1.6 while changing settings on the wall tablet.
+    assert topic_hvac_set(PREFIX, "zones/02") == "local/hvac/devices/zones/02/set"
+    assert topic_hvac_set(PREFIX, "units/1") == "local/hvac/devices/units/1/set"
+    assert topic_hvac_set(PREFIX, "pac") == "local/hvac/devices/pac/set"
+    assert topic_hvac_set(PREFIX, "ecs") == "local/hvac/devices/ecs/set"

@@ -130,8 +130,6 @@ async def async_publish_hvac_command(
     client = store.client
     if client is None or not store.mqtt_connected:
         raise MqttNotConnected()
-    if store.writes_blocked:
-        raise MqttNotConnected("hub_firmware_read_only")
     topic = topic_hvac_set(store.prefix, device_id)
     try:
         await client.publish(topic, json.dumps(payload).encode("utf-8"))
@@ -150,8 +148,6 @@ async def async_publish_hvac_commands(
     client = store.client
     if client is None or not store.mqtt_connected:
         raise MqttNotConnected()
-    if store.writes_blocked:
-        raise MqttNotConnected("hub_firmware_read_only")
     for device_id in device_ids:
         topic = topic_hvac_set(store.prefix, device_id)
         try:

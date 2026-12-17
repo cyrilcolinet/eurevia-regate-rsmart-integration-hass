@@ -107,7 +107,7 @@
       "message": "No HVAC device is mapped for this command."
     },
     "hub_firmware_read_only": {
-      "message": "This reGATE firmware (4.1 or later) changed its MQTT layout. The integration reads it but holds commands back until the new command topics are confirmed."
+      "message": "This reGATE software (4.1 or later) changed how thermostat (reSENS) commands are routed. Reboot and calibrate are disabled until the new path is confirmed; use the wall tablet meanwhile."
     }
   },
   "options": {

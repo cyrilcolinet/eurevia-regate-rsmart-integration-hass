@@ -77,11 +77,13 @@ class RegateStore:
 
     @property
     def writes_blocked(self) -> bool:
-        """Commands are held back on a hub firmware whose write path is unverified.
+        """reSENS thermostat commands are held back on hub 4.1 and later.
 
-        Hub 4.1 moved the device topics (`hvac/devices/units/1`, `zones/02`).
-        Reading them is confirmed; where it expects commands is not, and a
-        `/set` on the wrong path is either ignored or, worse, misread.
+        HVAC commands follow the device topic (`hvac/devices/zones/02/set`,
+        `units/1/set`, `pac/set`, `ecs/set`), checked against what the wall
+        tablet sends on 4.1.6. The Zigbee device list these commands rely on
+        (`{prefix}/zigbee/devices`) is gone on 4.1 and their path is not
+        confirmed, so the reboot/calibrate buttons stay off there.
         """
         return hub_version_at_least(self.hub_sw_version, READ_ONLY_FROM_HUB_VERSION)
 
