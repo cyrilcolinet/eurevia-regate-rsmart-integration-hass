@@ -74,8 +74,7 @@
         },
         "abort": {
           "mqtt_not_connected": "La connexion MQTT au reGATE n'est pas disponible. Essayez de recharger l'intégration.",
-          "mqtt_no_device": "Ce thermostat n'a pas d'adresse Zigbee, il ne peut pas être recalibré.",
-          "hub_firmware_read_only": "Ce logiciel reGATE (4.1 ou plus) n'accepte pas encore la recalibration depuis Home Assistant. Utilisez la tablette murale."
+          "mqtt_no_device": "Ce thermostat n'a pas d'adresse Zigbee, il ne peut pas être recalibré."
         }
       }
     },
@@ -106,9 +105,6 @@
     },
     "mqtt_no_device": {
       "message": "Aucun équipement HVAC mappé pour cette commande."
-    },
-    "hub_firmware_read_only": {
-      "message": "Ce logiciel reGATE (4.1 ou plus) a changé l'acheminement des commandes vers les thermostats (reSENS). Le redémarrage et la calibration sont désactivés tant que le nouveau chemin n'est pas confirmé ; utilisez la tablette murale en attendant."
     }
   },
   "options": {

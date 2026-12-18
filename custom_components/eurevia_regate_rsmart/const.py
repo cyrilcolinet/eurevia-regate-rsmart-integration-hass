@@ -59,6 +59,9 @@ TELEMETRY_GITHUB_REPO = "cyrilcolinet/eurevia-regate-rsmart-integration-hass"
 # The reGATE runs its own zigbee2mqtt on the default base topic, outside the
 # configurable prefix. Only a network-map scan carries the routing tables.
 # shortcut: base topic hardcoded, make it an option if a hub ever renames it.
+Z2M_BASE_TOPIC = "zigbee2mqtt"
+# Device states. Hub 4.1 no longer mirrors them under the prefix.
+Z2M_DEVICE_STATES_TOPIC = f"{Z2M_BASE_TOPIC}/+"
 Z2M_NETWORKMAP_REQUEST_TOPIC = "zigbee2mqtt/bridge/request/networkmap"
 Z2M_NETWORKMAP_RESPONSE_TOPIC = "zigbee2mqtt/bridge/response/networkmap"
 Z2M_NETWORKMAP_REQUEST_PAYLOAD = '{"type":"raw","routes":true}'
@@ -135,23 +138,26 @@ def topic_zigbee_device_states(prefix: str) -> str:
 
 
 def parse_zigbee_device_ieee(topic: str, prefix: str) -> str | None:
-    """The IEEE from `{prefix}/zigbee/devices/{ieee}`, or None.
+    """The IEEE from `{prefix}/zigbee/devices/{ieee}` or `zigbee2mqtt/{ieee}`, or None.
 
     None for the hub's own `scan` / `whitelist` / `info` children of the same
     namespace, and for the `/set` and `/exposes` grandchildren.
     """
     from .domain.thermostat_commands import IEEE_RE
 
-    base = f"{prefix}/zigbee/devices/"
-    if not topic.startswith(base):
-        return None
-    tail = topic[len(base) :]
-    return tail if IEEE_RE.match(tail) else None
+    for base in (f"{prefix}/zigbee/devices/", f"{Z2M_BASE_TOPIC}/"):
+        if topic.startswith(base) and IEEE_RE.match(tail := topic[len(base) :]):
+            return tail
+    return None
 
 
-def topic_zigbee_device_set(prefix: str, ieee: str) -> str:
-    """`{prefix}/zigbee/devices/{ieee}/set` — the hub's own Zigbee passthrough."""
-    return f"{prefix}/zigbee/devices/{ieee}/set"
+def topic_zigbee_device_set(prefix: str, ieee: str, *, passthrough: bool = True) -> str:
+    """`{prefix}/zigbee/devices/{ieee}/set`, the hub's Zigbee passthrough up to 4.0.
+
+    Hub 4.1 ignores it: commands go straight to `zigbee2mqtt/{ieee}/set`.
+    """
+    base = f"{prefix}/zigbee/devices" if passthrough else Z2M_BASE_TOPIC
+    return f"{base}/{ieee}/set"
 
 
 def topic_zigbee_devices(prefix: str) -> str:
@@ -223,21 +229,3 @@ def parse_hub_info(payload: Any) -> tuple[str | None, str | None, str | None]:
         return value.strip() or None
 
     return _clean("versionSw"), _clean("uid"), _clean("model")
-
-
-# First hub software where the reSENS command path (reboot, calibrate) is not
-# confirmed. HVAC commands are: they follow the device topic.
-READ_ONLY_FROM_HUB_VERSION = (4, 1)
-
-
-def hub_version_at_least(version: str | None, minimum: tuple[int, ...]) -> bool:
-    """Compare a `versionSw` like `"4.1.5"` with a minimum; unknown is False."""
-    if not version:
-        return False
-    parts: list[int] = []
-    for chunk in version.split("."):
-        digits = "".join(ch for ch in chunk if ch.isdigit())
-        if not digits:
-            break
-        parts.append(int(digits))
-    return bool(parts) and tuple(parts[: len(minimum)]) >= minimum

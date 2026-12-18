@@ -28,10 +28,12 @@ def test_hub_update_drops_the_numeric_devices():
     for hvac_id, payload in (("0", {"PAC": 0}), ("10", TERMINAL), ("101", ZONE)):
         assert store.record_hvac_payload(hvac_id, payload) == (True, False)
     store.hvac_id_to_th_id["101"] = IEEE
+    assert not store.named_layout
 
     assert store.record_hvac_payload("pac", {"PAC": 0}) == (True, True)
     assert store.record_hvac_payload("units/1", TERMINAL) == (True, False)
     assert store.hvac_id_to_th_id == {}
+    assert store.named_layout
     # A numeric topic still retained on the broker does not come back.
     assert store.record_hvac_payload("10", TERMINAL) == (False, False)
 

@@ -55,10 +55,10 @@ def _flow(repairs, store):
     return flow
 
 
-def _store(connected=True, th_id=IEEE):
+def _store(connected=True, th_id=IEEE, named_layout=False):
     return SimpleNamespace(
         client=SimpleNamespace(publish=AsyncMock()),
-        writes_blocked=False,
+        named_layout=named_layout,
         mqtt_connected=connected,
         prefix="local",
         zone_state={"chambre": {"Th_ID": th_id}},
@@ -77,6 +77,12 @@ async def test_confirm_sends_calibration(repairs):
     topic, payload = store.client.publish.await_args.args
     assert topic == f"local/zigbee/devices/{IEEE}/set"
     assert json.loads(payload) == {"eurevia_calib_but": True}
+
+
+async def test_hub_4_1_is_addressed_through_zigbee2mqtt(repairs):
+    store = _store(named_layout=True)
+    assert (await _flow(repairs, store).async_step_confirm({}))["type"] == "create_entry"
+    assert store.client.publish.await_args.args[0] == f"zigbee2mqtt/{IEEE}/set"
 
 
 async def test_aborts_when_mqtt_is_down(repairs):
