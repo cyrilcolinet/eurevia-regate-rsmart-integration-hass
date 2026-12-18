@@ -11,8 +11,6 @@ import json
 from pathlib import Path
 
 from eurevia_regate_rsmart.const import (
-    READ_ONLY_FROM_HUB_VERSION,
-    hub_version_at_least,
     hvac_unit_index,
     parse_hvac_device_id,
 )
@@ -109,14 +107,6 @@ def test_damper_reads_the_unit_each_zone_is_ducted_to():
 def test_damper_unknown_when_its_unit_is_not_reported():
     zone = {"U2_Channels": 8}
     assert zone_damper_open(zone, [], {1: {"Channels_Cmd": [True] * 16}}) is None
-
-
-def test_thermostat_commands_are_held_back_from_hub_4_1():
-    assert hub_version_at_least(SNAPSHOT["local/info"]["versionSw"], READ_ONLY_FROM_HUB_VERSION)
-    assert not hub_version_at_least("4.0.21", READ_ONLY_FROM_HUB_VERSION)
-    assert not hub_version_at_least("3.0.11", READ_ONLY_FROM_HUB_VERSION)
-    assert not hub_version_at_least(None, READ_ONLY_FROM_HUB_VERSION)
-    assert hub_version_at_least("4.2.0-beta", READ_ONLY_FROM_HUB_VERSION)
 
 
 def test_telemetry_missing_when_zones_listed_but_no_device_maps():

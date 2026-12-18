@@ -168,11 +168,9 @@ async def async_publish_thermostat_command(
     client = store.client
     if client is None or not store.mqtt_connected:
         raise MqttNotConnected()
-    if store.writes_blocked:
-        raise MqttNotConnected("hub_firmware_read_only")
     try:
         await client.publish(
-            topic_zigbee_device_set(store.prefix, ieee),
+            topic_zigbee_device_set(store.prefix, ieee, passthrough=not store.named_layout),
             json.dumps(payload).encode("utf-8"),
         )
     except RuntimeError as err:

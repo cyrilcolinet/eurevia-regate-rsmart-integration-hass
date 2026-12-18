@@ -45,6 +45,7 @@ from .const import (
     SIGNAL_ZIGBEE_MESH_UPDATED,
     SIGNAL_ZONE_STATE_UPDATED,
     SIGNAL_ZONES_UPDATED,
+    Z2M_DEVICE_STATES_TOPIC,
     Z2M_NETWORKMAP_RESPONSE_TOPIC,
     diagnostic_topics,
     parse_hub_info,
@@ -541,6 +542,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
         await client.subscribe(topic_zones(prefix))
         await client.subscribe(topic_zigbee_devices(prefix))
         await client.subscribe(topic_zigbee_device_states(prefix))
+        await client.subscribe(Z2M_DEVICE_STATES_TOPIC)
         await client.subscribe(topic_hvac_devices(prefix))
     except Exception:
         _LOGGER.exception("MQTT startup failed")

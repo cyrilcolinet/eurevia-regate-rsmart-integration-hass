@@ -109,6 +109,8 @@ def test_the_wildcard_subscription_only_accepts_real_devices():
     entities for topics that are not thermostats at all."""
     assert topic_zigbee_device_states("local") == "local/zigbee/devices/+"
     assert parse_zigbee_device_ieee(f"local/zigbee/devices/{IEEE}", "local") == IEEE
+    assert parse_zigbee_device_ieee(f"zigbee2mqtt/{IEEE}", "local") == IEEE
+    assert parse_zigbee_device_ieee(f"zigbee2mqtt/{IEEE}/set", "local") is None
     for sibling in ("scan", "whitelist", "info", "config"):
         assert parse_zigbee_device_ieee(f"local/zigbee/devices/{sibling}", "local") is None, sibling
     # Grandchildren and a foreign prefix are not device states either.

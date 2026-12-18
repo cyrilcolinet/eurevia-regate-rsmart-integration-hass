@@ -19,6 +19,8 @@ Technical reference for the reGATE local MQTT API used by this integration.
 | `{prefix}/zones` | Subscribe | JSON array of climatic zones |
 | `{prefix}/zigbee/devices` | Subscribe | Zigbee inventory (thermostat filter) |
 | `{prefix}/hvac/devices/#` | Subscribe | HVAC device state (retained), both layouts below |
+| `zigbee2mqtt/{ieee}` | Subscribe | Thermostat state, the only source from hub 4.1 |
+| `zigbee2mqtt/{ieee}/set` | Publish | Thermostat reboot and calibrate, from hub 4.1 |
 | `{prefix}/hvac/devices/{id}/set` | Publish | Commands (mode, setpoint, boost, purifier) |
 | `{prefix}/info` | Subscribe | Hub firmware, serial and model |
 | `{prefix}/hvac` | Subscribe | System-wide HVAC flags (`Seasons`, `Global_Alarm`) |
@@ -27,7 +29,7 @@ Technical reference for the reGATE local MQTT API used by this integration.
 | `zigbee2mqtt/bridge/request/networkmap` | Publish | Asks the hub's own zigbee2mqtt for the routing tables |
 | `zigbee2mqtt/bridge/response/networkmap` | Subscribe | The mesh answer (nodes, links, LQI) |
 
-The `zigbee2mqtt/…` pair is the hub's internal zigbee2mqtt and sits outside the configurable prefix.
+The `zigbee2mqtt/…` topics are the hub's internal zigbee2mqtt and sit outside the configurable prefix.
 
 Payloads are JSON objects, except `{prefix}/logs`, which is raw syslog text. The HVAC device id depends on the hub software:
 
@@ -166,6 +168,11 @@ Swept off a live hub (retained messages, 2026-12-06, firmware as published on
 install-identifying data.
 
 ### `{prefix}/zigbee/devices/{ieee}` — the hub's Zigbee passthrough
+
+**Up to 4.0 only.** Hub 4.1 publishes none of these but `whitelist`, and does not
+act on `/set` (probed on 4.1.6: nothing reaches zigbee2mqtt). The integration
+then reads `zigbee2mqtt/{ieee}` and writes `zigbee2mqtt/{ieee}/set`, as the hub
+itself does.
 
 The reGATE mirrors its internal zigbee2mqtt under its own prefix, one topic per
 device, with a `/set` child.
