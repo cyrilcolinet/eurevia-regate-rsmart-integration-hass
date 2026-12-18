@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.13.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.12.0...v1.13.0) (2026-12-18)
+
+
+### Features
+
+* **mqtt:** send HVAC commands on reGATE 4.1 ([1f033b3](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/1f033b33fb66fc5f28de0d8ca57772bd9b9f38f5))
+* **repairs:** warn when zones are listed but no climate data is understood ([14f13b0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/14f13b045752a0398d93cdd781c718dd2bab2a75))
+* **sensor:** match each zone's outlets against its own unit ([871b839](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/871b83908354ea62f19c4f5ee8c5cdfb6124e282))
+
+
+### Bug Fixes
+
+* **diagnostics:** redact zone names in the zone mappings ([8dec393](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/8dec3934f2172093cdc22fb591daf70e0098ca92))
+* **mqtt:** follow the reGATE 4.1 device topic layout ([757a9a2](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/757a9a27c0d7c2cce606acc513e0c288c888eab7))
+* **mqtt:** support both hub layouts side by side ([ecbe6a1](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/ecbe6a1ad57d9c18daf11c10f313266ed2275a07))
+* **zigbee:** reach thermostats on hub 4.1 ([65801e6](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/65801e69344b2f9eac45a0afa0fffe56f25360fd))
+
 ## [1.12.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.11.0...v1.12.0) (2026-12-15)
 
 
