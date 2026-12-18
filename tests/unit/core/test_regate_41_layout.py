@@ -111,7 +111,7 @@ def test_damper_unknown_when_its_unit_is_not_reported():
     assert zone_damper_open(zone, [], {1: {"Channels_Cmd": [True] * 16}}) is None
 
 
-def test_writes_are_held_back_from_hub_4_1():
+def test_thermostat_commands_are_held_back_from_hub_4_1():
     assert hub_version_at_least(SNAPSHOT["local/info"]["versionSw"], READ_ONLY_FROM_HUB_VERSION)
     assert not hub_version_at_least("4.0.21", READ_ONLY_FROM_HUB_VERSION)
     assert not hub_version_at_least("3.0.11", READ_ONLY_FROM_HUB_VERSION)

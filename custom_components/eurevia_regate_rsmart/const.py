@@ -206,11 +206,6 @@ def hvac_unit_index(device_id: str) -> int | None:
     return int(index)
 
 
-def is_nested_hvac_id(device_id: str) -> bool:
-    """True for a 4.1+ grouped id (`units/1`, `zones/02`)."""
-    return "/" in device_id
-
-
 def parse_hub_info(payload: Any) -> tuple[str | None, str | None, str | None]:
     """Pull (sw_version, serial, model_id) from a retained `{prefix}/info` payload.
 
@@ -230,8 +225,8 @@ def parse_hub_info(payload: Any) -> tuple[str | None, str | None, str | None]:
     return _clean("versionSw"), _clean("uid"), _clean("model")
 
 
-# First hub firmware whose command topics have not been checked against a live
-# box: the integration stays read-only from there until they are.
+# First hub software where the reSENS command path (reboot, calibrate) is not
+# confirmed. HVAC commands are: they follow the device topic.
 READ_ONLY_FROM_HUB_VERSION = (4, 1)
 
 

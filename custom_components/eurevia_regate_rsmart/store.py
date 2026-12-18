@@ -70,6 +70,25 @@ class RegateStore:
     def added(self, platform_key: str) -> set[str]:
         return self.added_entities.setdefault(platform_key, set())
 
+    def record_hvac_payload(self, hvac_id: str, payload: dict[str, Any]) -> tuple[bool, bool]:
+        """Store a device payload; return (accepted, layout_changed).
+
+        Device ids are numeric up to hub 4.0 and named from 4.1. A hub updated
+        while we run leaves the numeric ones behind, in memory or retained on
+        the broker, and they would win over the live devices.
+        shortcut: a hub downgraded to 4.0 needs a reload to be read again.
+        """
+        legacy = [known for known in self.hvac_raw if known.isdigit()]
+        if hvac_id.isdigit():
+            if len(legacy) < len(self.hvac_raw):
+                return False, False
+            legacy = []
+        for known in legacy:
+            del self.hvac_raw[known]
+            self.hvac_id_to_th_id.pop(known, None)
+        self.hvac_raw[hvac_id] = payload
+        return True, bool(legacy)
+
     @property
     def cooling_supported(self) -> bool:
         """Whether this installation can cool (reversible PAC or manual override)."""

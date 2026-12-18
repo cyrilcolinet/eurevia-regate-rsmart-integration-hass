@@ -199,6 +199,7 @@ def async_clear_health_issues(hass: HomeAssistant, entry_id: str) -> None:
 
 
 def async_clear_all_entry_issues(hass: HomeAssistant, entry_id: str) -> None:
+    async_delete_hvac_telemetry_missing_issue(hass, entry_id)
     async_delete_zones_empty_issue(hass, entry_id)
     async_delete_mqtt_disconnected_issue(hass, entry_id)
     async_delete_mqtt_stale_issue(hass, entry_id)

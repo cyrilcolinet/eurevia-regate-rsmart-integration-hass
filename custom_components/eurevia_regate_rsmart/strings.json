@@ -74,7 +74,8 @@
         },
         "abort": {
           "mqtt_not_connected": "MQTT connection to reGATE is not available. Try reloading the integration.",
-          "mqtt_no_device": "This thermostat has no Zigbee address, so it cannot be recalibrated."
+          "mqtt_no_device": "This thermostat has no Zigbee address, so it cannot be recalibrated.",
+          "hub_firmware_read_only": "This reGATE software (4.1 or later) does not accept recalibration from Home Assistant yet. Use the wall tablet."
         }
       }
     },

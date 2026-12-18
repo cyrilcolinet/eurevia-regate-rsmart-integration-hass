@@ -317,7 +317,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
     quiet_topics = diagnostic_topics(prefix)
 
     async def on_message(topic: str, payload: bytes) -> None:
-        if topic not in quiet_topics:
+        # `hvac/devices/#` also echoes our own commands: not a sign of hub life.
+        if topic not in quiet_topics and not topic.endswith("/set"):
             store.last_mqtt_message_at = datetime.now(UTC)
             async_delete_mqtt_stale_issue(hass, entry.entry_id)
         try:
@@ -473,7 +474,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
         if not isinstance(data, dict):
             return
 
-        store.hvac_raw[hvac_id] = data
+        accepted, layout_changed = store.record_hvac_payload(hvac_id, data)
+        if not accepted:
+            return
+        if layout_changed:
+            recompute_all()
         async_dispatcher_send(hass, f"{SIGNAL_HVAC_DEVICE_STATE_UPDATED}_{entry.entry_id}", hvac_id)
 
         mapping_inputs_changed = False
