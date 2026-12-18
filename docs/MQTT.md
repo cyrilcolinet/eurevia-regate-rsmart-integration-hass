@@ -18,7 +18,7 @@ Technical reference for the reGATE local MQTT API used by this integration.
 |-------|-----------|---------|
 | `{prefix}/zones` | Subscribe | JSON array of climatic zones |
 | `{prefix}/zigbee/devices` | Subscribe | Zigbee inventory (thermostat filter) |
-| `{prefix}/hvac/devices/+` | Subscribe | HVAC device state (retained) |
+| `{prefix}/hvac/devices/#` | Subscribe | HVAC device state (retained), both layouts below |
 | `{prefix}/hvac/devices/{id}/set` | Publish | Commands (mode, setpoint, boost, purifier) |
 | `{prefix}/info` | Subscribe | Hub firmware, serial and model |
 | `{prefix}/hvac` | Subscribe | System-wide HVAC flags (`Seasons`, `Global_Alarm`) |
@@ -29,7 +29,16 @@ Technical reference for the reGATE local MQTT API used by this integration.
 
 The `zigbee2mqtt/…` pair is the hub's internal zigbee2mqtt and sits outside the configurable prefix.
 
-Payloads are JSON objects, except `{prefix}/logs`, which is raw syslog text. HVAC state topics use a numeric or string device id as the final segment.
+Payloads are JSON objects, except `{prefix}/logs`, which is raw syslog text. The HVAC device id depends on the hub software:
+
+| Device | Up to 4.0 | From 4.1 |
+|--------|-----------|----------|
+| System | `0` | `pac` |
+| Terminals | `10`, `20` | `units/1` … `units/5` |
+| Hot water | `30` | `ecs` |
+| Zones | `101` … `112` | `zones/01` … `zones/20` |
+
+From 4.1 a zone lists its outlets per terminal (`U1_Channels` … `U5_Channels`), spare slots are published too, and a zone whose thermostat is offline has no `Tmp`.
 
 ### `{prefix}/global/health` — the 38 vitals
 

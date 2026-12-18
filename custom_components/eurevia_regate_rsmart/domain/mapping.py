@@ -16,10 +16,16 @@ def normalize_th_id(value: Any) -> str:
 
 
 def is_thermostat_hvac_payload(payload: dict[str, Any]) -> bool:
-    """True when payload looks like a live zone thermostat state."""
+    """True when payload looks like a configured zone thermostat state.
+
+    A 4.1 hub drops `Tmp` while a thermostat is offline but keeps `Com_Th`;
+    the zone must stay mapped or its lost communication is never reported.
+    """
     if not isinstance(payload, dict):
         return False
-    if "Mode" not in payload or "Stp_Comf" not in payload or "Tmp" not in payload:
+    if "Mode" not in payload or "Stp_Comf" not in payload:
+        return False
+    if "Tmp" not in payload and "Com_Th" not in payload:
         return False
     th_id = normalize_th_id(payload.get("Th_ID"))
     return bool(th_id) and th_id != PLACEHOLDER_TH_ID
