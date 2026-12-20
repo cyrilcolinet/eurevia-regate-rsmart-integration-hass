@@ -35,6 +35,9 @@ def test_uptime_is_read_as_minutes():
     assert parse_uptime_minutes("1:12") == 72
     assert parse_uptime_minutes("0:07") == 7
     assert parse_uptime_minutes("120:00") == 7200
+    # Captured on 4.1.6 once the hub had run for more than a day.
+    assert parse_uptime_minutes("2 days 9:37") == 3457
+    assert parse_uptime_minutes("1 day 0:05") == 1445
 
 
 def test_an_unknown_uptime_shape_stays_unknown():
