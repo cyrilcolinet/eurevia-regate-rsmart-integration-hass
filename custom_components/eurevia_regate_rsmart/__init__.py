@@ -124,6 +124,22 @@ def _select_zone_cfg(entry: ConfigEntry, zones_raw: list[dict[str, Any]]) -> dic
     return build_zone_cfg_from_zones_raw(zones_raw)
 
 
+def _device_by_identifier(
+    registry: dr.DeviceRegistry, identifier: tuple[str, str], config_entry_id: str
+) -> dr.DeviceEntry | None:
+    """Look a device up by identifier, scoped to this config entry.
+
+    Home Assistant deprecated ``async_get_device(identifiers=...)`` because an
+    identifier is only unique within one config entry, and removes it in
+    2027.8.0. ``async_get_device_by_identifier`` replaces it but only exists in
+    recent releases, so fall back to the old call where it is missing.
+    """
+    lookup = getattr(registry, "async_get_device_by_identifier", None)
+    if lookup is not None:
+        return lookup(identifier, config_entry_id)
+    return registry.async_get_device(identifiers={identifier})
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry) -> bool:
     host = entry.data[CONF_HOST]
     port = int(entry.data[CONF_PORT])
@@ -291,7 +307,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
         # firmware/serial into the registry itself — otherwise the device page
         # stays blank until the next reload.
         registry = dr.async_get(hass)
-        device = registry.async_get_device(identifiers={(DOMAIN, f"hub_{entry.entry_id}")})
+        device = _device_by_identifier(registry, (DOMAIN, f"hub_{entry.entry_id}"), entry.entry_id)
         if device is None:
             return
         registry.async_update_device(
@@ -304,7 +320,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: EureviaRegateConfigEntry
         # `Bloc CVC` entry. Omitting them from a `DeviceInfo` does not clear a
         # value already in the registry, so they have to be nulled by hand or
         # the terminal keeps claiming the hub's firmware for ever.
-        terminal = registry.async_get_device(identifiers={(DOMAIN, f"bloc_cvc_{entry.entry_id}")})
+        terminal = _device_by_identifier(
+            registry, (DOMAIN, f"bloc_cvc_{entry.entry_id}"), entry.entry_id
+        )
         if terminal is not None and (
             terminal.sw_version or terminal.serial_number or terminal.model_id
         ):
