@@ -19,7 +19,7 @@ from homeassistant.const import PERCENTAGE, UnitOfInformation, UnitOfTemperature
 from ..lib.conversion import as_bool, as_float, as_int
 from .field_registry import FieldSensorSpec
 
-_UPTIME = re.compile(r"^(\d+):(\d{2})$")
+_UPTIME = re.compile(r"^(?:(\d+) days?,? +)?(\d+):(\d{2})$")
 
 
 def parse_percent(value: Any) -> int | None:
@@ -30,15 +30,16 @@ def parse_percent(value: Any) -> int | None:
 
 
 def parse_uptime_minutes(value: Any) -> int | None:
-    """`"1:07"` → 67 minutes.
+    """`"1:07"` → 67 minutes, `"2 days 9:37"` → 3457.
 
-    Only the `H:MM` shape has been observed. Anything else returns None rather
+    Only these two shapes have been observed. Anything else returns None rather
     than a guess: an unknown sensor beats a wrong number.
     """
     match = _UPTIME.match(str(value or "").strip())
     if match is None:
         return None
-    return int(match.group(1)) * 60 + int(match.group(2))
+    days, hours, minutes = (int(part or 0) for part in match.groups())
+    return (days * 24 + hours) * 60 + minutes
 
 
 def _text(key: str):

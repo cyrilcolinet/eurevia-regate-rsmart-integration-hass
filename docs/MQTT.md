@@ -51,7 +51,7 @@ what the coverage test measures against.
 
 | Keys | Shape | Notes |
 |------|-------|-------|
-| `uptime` | `"H:MM"` | read as minutes; any other shape stays unknown |
+| `uptime` | `"H:MM"` or `"N days H:MM"` | read as minutes; any other shape stays unknown |
 | `loadavg`, `loadavg5`, `loadavg15` | float | 1 / 5 / 15-minute averages |
 | `loadavg min`, `loadavg max` | float | since boot |
 | `cpu temp`, `cpu temp min`, `cpu temp max` | int | °C |
