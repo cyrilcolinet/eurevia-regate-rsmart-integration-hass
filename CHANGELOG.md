@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.1](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.13.0...v1.13.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **sensor:** read hub uptime past one day ([29a1409](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/29a14098189a71974ee204ed894ee0e6a1146cb9))
+
 ## [1.13.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.12.0...v1.13.0) (2026-12-18)
 
 
