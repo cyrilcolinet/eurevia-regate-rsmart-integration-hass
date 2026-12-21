@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.2](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.13.1...v1.13.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **core:** look devices up with the non-deprecated registry API ([38ed3ce](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/38ed3ce59f417cde9b2f98003ccf964338a417d6))
+
 ## [1.13.1](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.13.0...v1.13.1) (2026-12-20)
 
 
