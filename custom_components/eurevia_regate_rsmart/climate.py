@@ -13,7 +13,12 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 
-from .const import DOMAIN, SIGNAL_ZONE_STATE_UPDATED, SIGNAL_ZONES_UPDATED
+from .const import (
+    DOMAIN,
+    SIGNAL_HVAC_DEVICE_STATE_UPDATED,
+    SIGNAL_ZONE_STATE_UPDATED,
+    SIGNAL_ZONES_UPDATED,
+)
 from .domain.hvac_mode import (
     aggregate_zone_hvac_action,
     aggregate_zone_hvac_activity,
@@ -181,7 +186,28 @@ class EureviaRegateZoneClimate(EureviaZoneEntity, ClimateEntity):
         self, hass: HomeAssistant, entry: ConfigEntry, entry_id: str, zone_key: str
     ) -> None:
         super().__init__(hass, entry, entry_id, zone_key)
+        self._hvac_unsub = None
         self._attr_unique_id = f"{DOMAIN}_{entry.entry_id}_zone_{zone_key}_climate"
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+
+        @callback
+        def _terminal_updated(device_id: str) -> None:
+            if device_id in self._store.discovery.terminal_read_ids:
+                self.async_write_ha_state()
+
+        self._hvac_unsub = async_dispatcher_connect(
+            self.hass,
+            f"{SIGNAL_HVAC_DEVICE_STATE_UPDATED}_{self._entry_id}",
+            _terminal_updated,
+        )
+
+    async def async_will_remove_from_hass(self) -> None:
+        if self._hvac_unsub:
+            self._hvac_unsub()
+            self._hvac_unsub = None
+        await super().async_will_remove_from_hass()
 
     @property
     def device_info(self):
@@ -223,7 +249,11 @@ class EureviaRegateZoneClimate(EureviaZoneEntity, ClimateEntity):
     def hvac_action(self) -> HVACAction:
         """Heating / idle, so the card separates a served zone from a quiet one."""
         return HVAC_ACTIVITY_TO_ACTION[
-            resolve_zone_hvac_activity(self._zone_state, cooling_active=self._store.cooling_active)
+            resolve_zone_hvac_activity(
+                self._zone_state,
+                cooling_active=self._store.cooling_active,
+                damper_open=self._store.zone_damper_open(self._zone_state),
+            )
         ]
 
     @property
@@ -314,6 +344,7 @@ class EureviaRegateGlobalClimate(EureviaRegateEntity, ClimateEntity):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, entry_id: str) -> None:
         super().__init__(hass, entry, entry_id)
         self._zone_unsub = None
+        self._hvac_unsub = None
         self._debounce_unsub = None
         self._attr_unique_id = f"{DOMAIN}_{entry.entry_id}_global_climate"
 
@@ -341,9 +372,12 @@ class EureviaRegateGlobalClimate(EureviaRegateEntity, ClimateEntity):
 
     @property
     def hvac_action(self) -> HVACAction:
+        states = self._zone_states()
         return HVAC_ACTIVITY_TO_ACTION[
             aggregate_zone_hvac_activity(
-                self._zone_states(), cooling_active=self._store.cooling_active
+                states,
+                cooling_active=self._store.cooling_active,
+                dampers=[self._store.zone_damper_open(state) for state in states],
             )
         ]
 
@@ -474,11 +508,23 @@ class EureviaRegateGlobalClimate(EureviaRegateEntity, ClimateEntity):
             _updated,
         )
 
+        @callback
+        def _terminal_updated(device_id: str) -> None:
+            if device_id in self._store.discovery.terminal_read_ids:
+                _updated(device_id)
+
+        self._hvac_unsub = async_dispatcher_connect(
+            self.hass,
+            f"{SIGNAL_HVAC_DEVICE_STATE_UPDATED}_{self._entry_id}",
+            _terminal_updated,
+        )
+
     async def async_will_remove_from_hass(self) -> None:
         if self._debounce_unsub:
             self._debounce_unsub()
             self._debounce_unsub = None
-        if self._zone_unsub:
-            self._zone_unsub()
-            self._zone_unsub = None
+        for unsub in (self._zone_unsub, self._hvac_unsub):
+            if unsub:
+                unsub()
+        self._zone_unsub = self._hvac_unsub = None
         await super().async_will_remove_from_hass()

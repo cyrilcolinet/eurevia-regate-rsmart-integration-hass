@@ -23,10 +23,9 @@ from .const import (
     SIGNAL_ZIGBEE_DEVICE_UPDATED,
     SIGNAL_ZIGBEE_MESH_UPDATED,
     SIGNAL_ZONES_UPDATED,
-    hvac_unit_index,
 )
 from .domain import resolve_terminal_state
-from .domain.airflow import zone_damper_open, zone_unit_masks
+from .domain.airflow import zone_unit_masks
 from .domain.embedded_sensors import embedded_sensor_specs
 from .domain.entity_discovery import (
     terminal_sensor_specs_for_discovery,
@@ -517,15 +516,7 @@ class EureviaRegateZoneDamperSensor(EureviaZoneEntity, SensorEntity):
 
     @property
     def native_value(self) -> bool | None:
-        discovery = self._store.discovery
-        ids = discovery.terminal_read_ids if discovery else ()
-        terminals = [self._store.hvac_raw.get(i) or {} for i in ids]
-        by_unit = {
-            unit: self._store.hvac_raw.get(i) or {}
-            for i in ids
-            if (unit := hvac_unit_index(i)) is not None
-        }
-        return zone_damper_open(self._zone_state, terminals, by_unit)
+        return self._store.zone_damper_open(self._zone_state)
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

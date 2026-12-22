@@ -85,3 +85,27 @@ def test_aggregate_activity_reports_the_busiest_zone():
     )
     # An empty state must not be read as a zone sitting idle.
     assert aggregate_zone_hvac_activity([{}, {}], cooling_active=False) == "off"
+
+
+def test_a_closed_outlet_overrides_the_call():
+    """The terminal is not blowing into the zone, whatever the thermostat asks."""
+    for damper, expected in ((False, "idle"), (True, "heating"), (None, "heating")):
+        activity = resolve_zone_hvac_activity(calling(), cooling_active=False, damper_open=damper)
+        assert activity == expected, damper
+
+
+def test_an_open_outlet_alone_is_not_heating():
+    """Older hubs keep every enabled zone's outlet open, call or not."""
+    state = calling(Demand=False)
+    assert resolve_zone_hvac_activity(state, cooling_active=False, damper_open=True) == "idle"
+
+
+def test_aggregate_activity_reads_each_zone_outlet():
+    states = [calling(), calling(Demand=False)]
+    assert (
+        aggregate_zone_hvac_activity(states, cooling_active=False, dampers=[False, True]) == "idle"
+    )
+    assert (
+        aggregate_zone_hvac_activity(states, cooling_active=False, dampers=[True, False])
+        == "heating"
+    )
