@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.13.2...v1.14.0) (2026-12-22)
+
+
+### Features
+
+* **climate:** show a zone idle when its outlet is closed ([84a1d75](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/84a1d754936a5e67f7beb06f9f22fedf3c2d0227))
+
 ## [1.13.2](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.13.1...v1.13.2) (2026-12-21)
 
 
