@@ -8,6 +8,8 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 
+from .const import hvac_unit_index
+from .domain.airflow import zone_damper_open
 from .domain.capabilities import HvacDiscovery, discover_hvac_devices
 from .domain.system_registry import SYSTEM_MODE_COOL
 from .domain.thermostat_health import TempTrendSample
@@ -87,6 +89,17 @@ class RegateStore:
             self.hvac_id_to_th_id.pop(known, None)
         self.hvac_raw[hvac_id] = payload
         return True, bool(legacy)
+
+    def zone_damper_open(self, zone_state: dict[str, Any]) -> bool | None:
+        """Whether a terminal outlet serving the zone is commanded open, None if unknown."""
+        ids = self.discovery.terminal_read_ids
+        terminals = [self.hvac_raw.get(i) or {} for i in ids]
+        by_unit = {
+            unit: self.hvac_raw.get(i) or {}
+            for i in ids
+            if (unit := hvac_unit_index(i)) is not None
+        }
+        return zone_damper_open(zone_state, terminals, by_unit)
 
     @property
     def cooling_supported(self) -> bool:

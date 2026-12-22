@@ -303,7 +303,7 @@ Roles are inferred from keys present in each `{prefix}/hvac/devices/{id}` payloa
 
 A device may match multiple roles. The integration picks command/read IDs for terminal, purifier and thermostats at discovery time.
 
-A zone's `Channels` is a bitmask of the terminal outlets it is ducted to (`1` = outlet 1, `2` = outlet 2, `4` = outlet 3, summed for several), and the terminal's `Channels_Cmd` lists each outlet's open command. Switching a zone off closes only its own outlet.
+A zone's `Channels` is a bitmask of the terminal outlets it is ducted to (`1` = outlet 1, `2` = outlet 2, `4` = outlet 3, summed for several), and the terminal's `Channels_Cmd` lists each outlet's open command. Switching a zone off closes only its own outlet. A zone shows as heating (or cooling) when it calls (`Demand`) and is allowed to run, unless its outlet is commanded closed; an open outlet alone does not count, since older hubs keep every enabled zone's outlet open.
 
 ## Command examples
 
