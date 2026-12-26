@@ -5,6 +5,7 @@ from eurevia_regate_rsmart.domain.setpoints import (
     MODE_ECO,
     MODE_OFF,
     MODE_REDUCED,
+    comfort_bounds,
     read_active_setpoint,
     resolve_zone_hvac_action,
     setpoint_key_for_mode,
@@ -70,3 +71,22 @@ def test_resolve_zone_hvac_action_cooling():
 
 def test_resolve_zone_hvac_action_off():
     assert resolve_zone_hvac_action({"Mode": MODE_OFF}, cooling_active=True) == "off"
+
+
+def test_comfort_bounds_follow_the_season():
+    state = {
+        "Stp_Comf_Min": 18,
+        "Stp_Comf_Max": 27,
+        "Stp_Comf_Min_Winter": 18,
+        "Stp_Comf_Max_Winter": 20,
+        "Stp_Comf_Min_Summer": 25,
+        "Stp_Comf_Max_Summer": 27,
+    }
+    assert comfort_bounds(state, cooling_active=False) == (18, 20)
+    assert comfort_bounds(state, cooling_active=True) == (25, 27)
+
+
+def test_comfort_bounds_fall_back_before_4_1():
+    state = {"Stp_Comf_Min": 16, "Stp_Comf_Max": 26}
+    assert comfort_bounds(state, cooling_active=False) == (16, 26)
+    assert comfort_bounds({}, cooling_active=True) == (None, None)
