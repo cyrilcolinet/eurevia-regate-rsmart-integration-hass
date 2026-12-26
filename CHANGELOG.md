@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.14.0...v1.15.0) (2026-12-26)
+
+
+### Features
+
+* **number:** use and expose seasonal comfort limits ([4520023](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/4520023c1837768bbf278cfdeed05ae70b6b8c40))
+
 ## [1.14.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.13.2...v1.14.0) (2026-12-22)
 
 
