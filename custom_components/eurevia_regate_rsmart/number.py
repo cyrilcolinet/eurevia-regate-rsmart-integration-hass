@@ -23,6 +23,7 @@ from .domain.scheduler_registry import (
     scheduler_write_payload,
 )
 from .domain.setpoint_registry import SetpointNumberSpec
+from .domain.setpoints import comfort_bounds
 from .domain.system_registry import SystemNumberSpec, system_number_specs_for_keys
 from .entity import (
     EureviaRegateEntity,
@@ -65,21 +66,20 @@ class EureviaRegateZoneSetpointNumber(EureviaZoneEntity, NumberEntity):
     def native_value(self) -> float | None:
         return as_float(self._zone_state.get(self._spec.mqtt_key))
 
+    def _bounds(self) -> tuple[float | None, float | None]:
+        if self._spec.mqtt_key != "Stp_Comf":
+            return None, None
+        return comfort_bounds(self._zone_state, cooling_active=self._store.cooling_active)
+
     @property
     def native_min_value(self) -> float:
-        if self._spec.mqtt_key == "Stp_Comf":
-            value = as_float(self._zone_state.get("Stp_Comf_Min"))
-            if value is not None:
-                return value
-        return self._spec.min_value
+        low = self._bounds()[0]
+        return low if low is not None else self._spec.min_value
 
     @property
     def native_max_value(self) -> float:
-        if self._spec.mqtt_key == "Stp_Comf":
-            value = as_float(self._zone_state.get("Stp_Comf_Max"))
-            if value is not None:
-                return value
-        return self._spec.max_value
+        high = self._bounds()[1]
+        return high if high is not None else self._spec.max_value
 
     async def async_set_native_value(self, value: float) -> None:
         hvac_id = self._store.zone_key_to_hvac_id.get(self._zone_key)

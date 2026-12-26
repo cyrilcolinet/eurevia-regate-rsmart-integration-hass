@@ -29,6 +29,7 @@ from .domain.setpoints import (
     MODE_ECO,
     MODE_OFF,
     MODE_REDUCED,
+    comfort_bounds,
     read_active_setpoint,
     resolve_zone_hvac_action,
     write_setpoint_payload,
@@ -225,15 +226,22 @@ class EureviaRegateZoneClimate(EureviaZoneEntity, ClimateEntity):
     current_temperature = native_current_temperature
     target_temperature = native_target_temperature
 
+    def _bounds(self) -> tuple[float | None, float | None]:
+        # The hub's limits are for Comfort only; Eco and Reduced setpoints
+        # routinely sit below the comfort minimum.
+        if as_int(self._zone_state.get("Mode")) in (MODE_ECO, MODE_REDUCED):
+            return None, None
+        return comfort_bounds(self._zone_state, cooling_active=self._store.cooling_active)
+
     @property
     def min_temp(self) -> float:
-        value = as_float(self._zone_state.get("Stp_Comf_Min"))
-        return value if value is not None else super().min_temp
+        low = self._bounds()[0]
+        return low if low is not None else super().min_temp
 
     @property
     def max_temp(self) -> float:
-        value = as_float(self._zone_state.get("Stp_Comf_Max"))
-        return value if value is not None else super().max_temp
+        high = self._bounds()[1]
+        return high if high is not None else super().max_temp
 
     @property
     def hvac_modes(self) -> list[HVACMode]:

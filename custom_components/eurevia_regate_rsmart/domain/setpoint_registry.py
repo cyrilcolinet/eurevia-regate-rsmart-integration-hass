@@ -35,6 +35,34 @@ SETPOINT_NUMBER_SPECS: tuple[SetpointNumberSpec, ...] = (
         "Stp_Comf_Max", "stp_comf_max", "zone_stp_comf_max", UnitOfTemperature.CELSIUS, 0.5, None
     ),
     SetpointNumberSpec(
+        "Stp_Comf_Min_Winter",
+        "stp_comf_min_winter",
+        "zone_stp_comf_min_winter",
+        UnitOfTemperature.CELSIUS,
+        0.5,
+    ),
+    SetpointNumberSpec(
+        "Stp_Comf_Max_Winter",
+        "stp_comf_max_winter",
+        "zone_stp_comf_max_winter",
+        UnitOfTemperature.CELSIUS,
+        0.5,
+    ),
+    SetpointNumberSpec(
+        "Stp_Comf_Min_Summer",
+        "stp_comf_min_summer",
+        "zone_stp_comf_min_summer",
+        UnitOfTemperature.CELSIUS,
+        0.5,
+    ),
+    SetpointNumberSpec(
+        "Stp_Comf_Max_Summer",
+        "stp_comf_max_summer",
+        "zone_stp_comf_max_summer",
+        UnitOfTemperature.CELSIUS,
+        0.5,
+    ),
+    SetpointNumberSpec(
         "Stp_Eco_C", "stp_eco_c", "zone_stp_eco_c", UnitOfTemperature.CELSIUS, 0.5, None
     ),
     SetpointNumberSpec(

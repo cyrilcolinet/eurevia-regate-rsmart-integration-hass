@@ -16,6 +16,10 @@ WRITABLE_SETPOINT_KEYS = frozenset(
         "Stp_Comf",
         "Stp_Comf_Min",
         "Stp_Comf_Max",
+        "Stp_Comf_Min_Winter",
+        "Stp_Comf_Max_Winter",
+        "Stp_Comf_Min_Summer",
+        "Stp_Comf_Max_Summer",
         "Stp_Eco_C",
         "Stp_Eco_H",
         "Stp_Reduc_C",
@@ -33,6 +37,24 @@ def setpoint_key_for_mode(mode: int, *, heating: bool) -> str | None:
     if mode == MODE_REDUCED:
         return "Stp_Reduc_H" if heating else "Stp_Reduc_C"
     return None
+
+
+def comfort_bounds(
+    state: dict[str, Any], *, cooling_active: bool
+) -> tuple[float | None, float | None]:
+    """Comfort setpoint limits for the current season.
+
+    Hubs from 4.1 publish winter and summer limits per zone; older ones only
+    the all-season ``Stp_Comf_Min`` / ``Stp_Comf_Max``.
+    """
+    season = "Summer" if cooling_active else "Winter"
+    low = as_float(state.get(f"Stp_Comf_Min_{season}"))
+    high = as_float(state.get(f"Stp_Comf_Max_{season}"))
+    if low is None:
+        low = as_float(state.get("Stp_Comf_Min"))
+    if high is None:
+        high = as_float(state.get("Stp_Comf_Max"))
+    return low, high
 
 
 def read_active_setpoint(state: dict[str, Any], *, cooling_active: bool) -> float | None:

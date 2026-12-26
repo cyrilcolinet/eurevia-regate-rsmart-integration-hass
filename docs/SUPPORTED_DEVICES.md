@@ -32,7 +32,7 @@ Zones are listed on `{prefix}/zones`. Each enabled zone gets a device in Home As
 | Mode | Comfort / eco / reduced / off (`Mode` 1 / 2 / 3 / 0) |
 | Setpoint | Active target follows mode: `Stp_Comf`, `Stp_Eco_C/H`, `Stp_Reduc_C/H` |
 | Writable setpoints | `number` per key when present (`Stp_Comf`, min/max, eco, reduced, `Tmp_Offset`) |
-| Limits | Climate slider uses `Stp_Comf_Min` / `Stp_Comf_Max` |
+| Limits | Climate slider and comfort setpoint use the season's `Stp_Comf_Min_Winter` / `_Max_Winter` (or `_Summer` when cooling), editable per zone; `Stp_Comf_Min` / `Stp_Comf_Max` on hubs before 4.1. Eco and Reduced keep the full range |
 | Temperature | `sensor` when `Tmp` is in the zone HVAC payload (same value as the climate entity's current temperature) |
 | Humidity | `sensor` when `RH` is in the zone HVAC payload |
 | Diagnostics | Battery, LQI, voltage, firmware (`SW_Version`), comms flags — only if keys are present |
