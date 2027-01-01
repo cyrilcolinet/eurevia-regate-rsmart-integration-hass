@@ -126,7 +126,6 @@ EXTRA_KNOWN_ZONE_CONFIG_KEYS = frozenset(
         "Stp_Comf_Max_Winter",
         "Stp_Comf_Min_Summer",
         "Stp_Comf_Min_Winter",
-        "Timer_Left",
         "U1_Channels",
         "U2_Channels",
         "U3_Channels",

@@ -313,7 +313,7 @@ Set comfort 21.5 °C on zone HVAC device `102`:
 {"Mode": 1, "Stp_Comf": 21.5}
 ```
 
-Global boost:
+Boost one zone (the global thermostat's `fan_mode` sends the same to every zone):
 
 ```json
 {"Boost": true}
@@ -326,6 +326,22 @@ Air purifier preset (values depend on reGATE firmware):
 ```
 
 Mode integers and preset mapping: [`domain/mapping.py`](../custom_components/eurevia_regate_rsmart/domain/mapping.py).
+
+### Boost
+
+`Boost` is a flag on each zone, and `Timer_Left` is the minutes it has left.
+Watched for 40 minutes on a 4.1 hub with three zones, in heating:
+
+- `Timer_Left` drops only while the zone is boosted **and** calling (`Demand`). A
+  boosted zone that is warm enough keeps its minutes.
+- At 0 the hub sets `Boost` to `false` itself and puts `Timer_Left` back to 120.
+  Seen once, on one zone.
+- Switching the boost off and on again does not refill `Timer_Left`. While the
+  boost is off, it holds what the next boost starts from.
+- Nothing else changed when the boost ended on a zone that kept calling: fan
+  speed, valve, air and water temperatures all held. That hub reports no link to
+  its heat pump (`Comm: false` on `pac`), so what boost does on one that has the
+  link is not established here.
 
 ## Live debugging
 
