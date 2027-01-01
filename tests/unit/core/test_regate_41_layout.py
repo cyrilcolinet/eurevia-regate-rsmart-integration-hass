@@ -16,12 +16,14 @@ from eurevia_regate_rsmart.const import (
 )
 from eurevia_regate_rsmart.domain.airflow import zone_damper_open
 from eurevia_regate_rsmart.domain.capabilities import discover_hvac_devices
+from eurevia_regate_rsmart.domain.entity_discovery import zone_sensor_specs_for_zone
 from eurevia_regate_rsmart.domain.mapping import (
     build_zone_cfg_from_zones_raw,
     compute_zone_mappings,
     is_thermostat_hvac_payload,
     normalize_th_id,
 )
+from homeassistant.const import UnitOfTime
 
 PREFIX = "local"
 SNAPSHOT = json.loads(
@@ -128,3 +130,13 @@ def test_command_topics_match_what_the_tablet_sends():
     assert topic_hvac_set(PREFIX, "units/1") == "local/hvac/devices/units/1/set"
     assert topic_hvac_set(PREFIX, "pac") == "local/hvac/devices/pac/set"
     assert topic_hvac_set(PREFIX, "ecs") == "local/hvac/devices/ecs/set"
+
+
+def test_a_zone_reports_its_remaining_boost_minutes():
+    raw = _hvac_raw()
+    zone = raw["zones/02"]
+    discovery = discover_hvac_devices(raw, {"zone": zone})
+    specs = zone_sensor_specs_for_zone("zone", zone, discovery.zone_keys)
+    spec = next(spec for spec in specs if spec.mqtt_key == "Timer_Left")
+    assert spec.unit is UnitOfTime.MINUTES
+    assert spec.value_fn(zone) == 92

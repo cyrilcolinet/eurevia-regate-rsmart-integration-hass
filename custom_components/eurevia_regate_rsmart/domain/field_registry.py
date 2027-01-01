@@ -365,6 +365,14 @@ ZONE_FIELD_SPECS: tuple[FieldSensorSpec, ...] = (
     ),
     FieldSensorSpec("Demand", "demand", "zone_demand", value_fn=lambda s: as_bool(s.get("Demand"))),
     FieldSensorSpec(
+        "Timer_Left",
+        "boost_time_left",
+        "zone_boost_time_left",
+        unit=UnitOfTime.MINUTES,
+        entity_category=None,
+        value_fn=lambda s: as_int(s.get("Timer_Left")),
+    ),
+    FieldSensorSpec(
         "SW_Version",
         "sw_version",
         "zone_sw_version",

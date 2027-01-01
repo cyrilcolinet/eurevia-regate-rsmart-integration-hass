@@ -47,7 +47,7 @@ Sensors are created **dynamically** from discovered MQTT keys ([`lib/field_regis
 |----------|--------|
 | Mode | Broadcast to all zones |
 | Setpoint | Global comfort temperature |
-| Boost | HA `fan_mode` → MQTT `Boost` (purifier / fan boost) |
+| Boost | HA `fan_mode` → MQTT `Boost` on every zone. Reads `auto` as soon as one zone's boost has ended; the `mixed_boost` attribute tells the two cases apart. Not the purifier's boost, which is `P_Boost` |
 
 Commands published to `{prefix}/hvac/devices/{id}/set` on the terminal command device (auto-discovered).
 
