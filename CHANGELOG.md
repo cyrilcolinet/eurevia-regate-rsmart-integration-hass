@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.15.0...v1.16.0) (2027-01-01)
+
+
+### Features
+
+* **switch:** add per-zone boost and time left ([912d668](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/commit/912d668efda406e3cc23b61ac5b6084867e720dc))
+
 ## [1.15.0](https://github.com/cyrilcolinet/eurevia-regate-rsmart-integration-hass/compare/v1.14.0...v1.15.0) (2026-12-26)
 
 
